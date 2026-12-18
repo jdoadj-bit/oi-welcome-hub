@@ -19,18 +19,18 @@ const workoutLevels = ['Iniciante', 'Intermediário', 'Avançado'];
 
 const mealCategories = ['Todas', 'Café da manhã', 'Almoço', 'Lanche', 'Jantar'];
 const mealSuggestions = [
-  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'1 tigela média',calories:290,detail:'Fibras e proteína para começar o dia.'},
-  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'2 ovos + 2 fatias',calories:310,detail:'Proteínas e carboidratos para energia.'},
-  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'1 unidade média',calories:270,detail:'Opção simples; acrescente fruta se desejar.'},
-  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'120 g + 4 colheres + 1 concha',calories:520,detail:'Refeição completa com proteína e fibras.'},
-  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'120 g + 1 batata média + legumes',calories:460,detail:'Proteína, vegetais e fonte de energia.'},
-  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'1 prato médio',calories:430,detail:'Alternativa vegetal rica em fibras.'},
-  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'1 pote + 1 fruta',calories:180,detail:'Lanche prático com fibras e proteína.'},
-  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'1 banana + 1 colher',calories:210,detail:'Combinação energética e saciante.'},
-  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'1 unidade média',calories:260,detail:'Proteína e fibras em uma opção rápida.'},
-  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'2 ovos + legumes',calories:300,detail:'Refeição leve, com proteína e vegetais.'},
-  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'1 prato fundo',calories:320,detail:'Opção reconfortante e rica em vegetais.'},
-  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'1 tigela média',calories:390,detail:'Proteínas vegetais e fibras.'},
+  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Aveia em flocos',30],['Banana',80],['Iogurte natural',170]],calories:290,detail:'Fibras e proteína para começar o dia.'},
+  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Pão integral',50],['Tomate',50]],calories:310,detail:'Proteínas e carboidratos para energia.'},
+  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Goma de tapioca',60],['Queijo branco',50],['Fruta à escolha',100]],calories:270,detail:'Opção simples; acrescente fruta se desejar.'},
+  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'Porção de referência',ingredients:[['Peito de frango grelhado',120],['Arroz cozido',100],['Feijão cozido',100],['Salada variada',80]],calories:520,detail:'Refeição completa com proteína e fibras.'},
+  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'Porção de referência',ingredients:[['Peixe assado',130],['Batata cozida',150],['Legumes cozidos',120],['Azeite',5]],calories:460,detail:'Proteína, vegetais e fonte de energia.'},
+  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'Porção de referência',ingredients:[['Lentilha cozida',130],['Arroz integral cozido',100],['Salada variada',120],['Azeite',5]],calories:430,detail:'Alternativa vegetal rica em fibras.'},
+  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'Porção de referência',ingredients:[['Iogurte natural',170],['Maçã ou pera',130],['Chia',5]],calories:180,detail:'Lanche prático com fibras e proteína.'},
+  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'Porção de referência',ingredients:[['Banana',100],['Pasta de amendoim',15]],calories:210,detail:'Combinação energética e saciante.'},
+  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'Porção de referência',ingredients:[['Pão integral',50],['Atum em água escorrido',80],['Ricota',25],['Alface e tomate',40]],calories:260,detail:'Proteína e fibras em uma opção rápida.'},
+  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Legumes picados',120],['Salada verde',80]],calories:300,detail:'Refeição leve, com proteína e vegetais.'},
+  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'Porção de referência',ingredients:[['Frango cozido desfiado',100],['Abóbora',120],['Cenoura',60],['Chuchu',80],['Caldo/água',200]],calories:320,detail:'Opção reconfortante e rica em vegetais.'},
+  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'Porção de referência',ingredients:[['Grão-de-bico cozido',100],['Quinoa cozida',100],['Pepino e tomate',100],['Azeite',5]],calories:390,detail:'Proteínas vegetais e fibras.'},
 ];
 
 const subscriptionPlans = [
@@ -104,6 +104,10 @@ export default function App() {
   const [workoutType,setWorkoutType] = useState('full');
   const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
   const [mealCategory,setMealCategory] = useState('Todas');
+  const [nutritionProfile,setNutritionProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'{}'); } catch { return {}; } });
+  const [profileDraft,setProfileDraft] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'{}'); } catch { return {}; } });
+  const profileReady = Number(nutritionProfile.age)>=18 && Number(nutritionProfile.height)>=100 && Number(nutritionProfile.weight)>=25 && Number(nutritionProfile.weight)<=350 && nutritionProfile.activity && nutritionProfile.goal;
+
   const [foodLog,setFoodLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-food-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
   const [toast,setToast] = useState('');
   const [stepGoal,setStepGoal] = useState(() => Number(localStorage.getItem('murcheifit-step-goal')) || 7000);
@@ -134,6 +138,7 @@ export default function App() {
   const latestWeight = entries.length ? entries[entries.length-1].value : null;
   const todayMeals = foodLog.filter(item=>item.date===todayKey());
   const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);
+  const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(!Number.isInteger(age)||age<13||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
   const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };
   const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
   const notify = (msg) => { setToast(msg); window.setTimeout(()=>setToast(''),2600); };
@@ -218,10 +223,25 @@ export default function App() {
           <span className="calorie-icon"><Flame size={25}/></span>
         </div>
         <div className="nutrition-disclaimer"><Heart size={16}/><p>As calorias são estimativas e variam conforme marcas, preparo e tamanho das porções. Este diário registra o que você adicionar; não define uma meta calórica nem substitui orientação de nutricionista.</p></div>
+        <div className="panel nutrition-profile">
+          <div className="panel-heading"><div><span className="eyebrow">PERSONALIZE SEU CONTEXTO</span><h3>Meu perfil alimentar</h3></div><span className="week-badge">{profileReady?'Perfil salvo':'Preencha seus dados'}</span></div>
+          <p className="profile-intro">Informe seus dados para deixar seu contexto registrado e facilitar uma orientação nutricional mais adequada.</p>
+          <form className="nutrition-profile-form" onSubmit={saveNutritionProfile}>
+            <div><label htmlFor="nutrition-age">Idade (anos)</label><input id="nutrition-age" type="number" min="13" max="100" placeholder="Ex.: 30" value={profileDraft.age||''} onChange={e=>setProfileDraft(old=>({...old,age:e.target.value}))} required/></div>
+            <div><label htmlFor="nutrition-height">Altura (cm)</label><input id="nutrition-height" type="number" min="100" max="230" placeholder="Ex.: 170" value={profileDraft.height||''} onChange={e=>setProfileDraft(old=>({...old,height:e.target.value}))} required/></div>
+            <div><label htmlFor="nutrition-weight">Peso (kg)</label><input id="nutrition-weight" inputMode="decimal" placeholder="Ex.: 72,5" value={profileDraft.weight||''} onChange={e=>setProfileDraft(old=>({...old,weight:e.target.value}))} required/></div>
+            <div><label htmlFor="nutrition-activity">Nível de atividade</label><select id="nutrition-activity" value={profileDraft.activity||''} onChange={e=>setProfileDraft(old=>({...old,activity:e.target.value}))} required><option value="">Selecione</option><option value="Baixo">Baixo — rotina mais sentada</option><option value="Leve">Leve — movimento ocasional</option><option value="Moderado">Moderado — exercícios regulares</option><option value="Alto">Alto — treinos frequentes</option></select></div>
+            <div className="profile-goal"><label htmlFor="nutrition-goal">Objetivo</label><select id="nutrition-goal" value={profileDraft.goal||''} onChange={e=>setProfileDraft(old=>({...old,goal:e.target.value}))} required><option value="">Selecione</option><option value="Emagrecer">Emagrecer</option><option value="Manter">Manter o peso</option><option value="Ganhar massa">Ganhar massa muscular</option><option value="Melhorar hábitos">Melhorar hábitos</option></select></div>
+            <button className="primary-small profile-save" type="submit"><Check size={15}/> Salvar perfil</button>
+          </form>
+          {profileReady&&<p className="profile-saved-note">Perfil registrado: {nutritionProfile.age} anos · {nutritionProfile.height} cm · {nutritionProfile.weight} kg · atividade {nutritionProfile.activity.toLowerCase()} · objetivo: {nutritionProfile.goal.toLowerCase()}.</p>}
+          <p className="activity-hint">Seus dados ficam salvos somente neste navegador. Eles não geram automaticamente uma dieta ou uma prescrição de porções. Para ajustar quantidades ao seu corpo, rotina e saúde com segurança, procure um nutricionista. Para menores de 18 anos, as porções devem ser orientadas por profissional.</p>
+        </div>
         <div className="panel meal-library">
           <div className="panel-heading"><div><span className="eyebrow">IDEIAS PARA SUAS REFEIÇÕES</span><h3>Escolha o que combina com você</h3></div></div>
           <div className="meal-categories">{mealCategories.map(category=><button key={category} className={mealCategory===category?'meal-category active':'meal-category'} onClick={()=>setMealCategory(category)}>{category}</button>)}</div>
-          <div className="meal-grid">{mealSuggestions.filter(meal=>mealCategory==='Todas'||meal.category===mealCategory).map(meal=><article className="meal-card" key={meal.id}><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
+          <div className="meal-grid">{mealSuggestions.filter(meal=>mealCategory==='Todas'||meal.category===mealCategory).map(meal=><article className="meal-card" key={meal.id}><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
+          <p className="activity-hint">* Calorias aproximadas por receita. Pesos de arroz, feijão, carnes, legumes e grãos referem-se ao alimento pronto/cozido, salvo indicação contrária. As quantidades são exemplos gerais para adultos, não uma dieta individualizada; ajuste individual exige avaliação nutricional.</p>
         </div>
         <div className="panel food-diary">
           <div className="panel-heading"><div><span className="eyebrow">SEU DIÁRIO</span><h3>O que você consumiu hoje</h3></div><span className="week-badge">{caloriesToday.toLocaleString('pt-BR')} kcal</span></div>
