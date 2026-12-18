@@ -210,7 +210,28 @@ export default function App() {
         if(result.error)throw result.error;
         setAuthMode('login');setAuthNotice('Senha atualizada. Entre com sua nova senha.');
       }
-    } catch(error){setAuthNotice(error.message || 'Não foi possível concluir. Verifique os dados e tente novamente.');}
+    } catch(error){
+      const code=String(error.code || '').toLowerCase();
+      const message=String(error.message || '').toLowerCase();
+      let friendlyMessage=error.message || 'Não foi possível concluir. Verifique os dados e tente novamente.';
+      if(authMode==='login'){
+        if(code==='user_not_found' || code==='email_not_found' || code==='phone_not_found' || message.includes('user not found') || message.includes('no user found')){
+          friendlyMessage='Usuário inexistente no sistema. Confira o e-mail ou telefone ou crie sua conta.';
+        } else if(code==='invalid_password' || code==='wrong_password' || message.includes('password is incorrect') || message.includes('invalid password')){
+          friendlyMessage='Senha incorreta. Confira sua senha ou use “Esqueci minha senha”.';
+        } else if(code==='email_not_confirmed' || message.includes('email not confirmed')){
+          friendlyMessage='Seu e-mail ainda não foi confirmado. Confira sua caixa de entrada e confirme o cadastro.';
+        } else if(code==='invalid_credentials' || message.includes('invalid login credentials')){
+          // O Supabase usa a mesma resposta para usuário inexistente e senha incorreta.
+          friendlyMessage='E-mail/telefone ou senha incorretos. Confira os dados ou use “Esqueci minha senha”.';
+        } else if(code==='over_request_rate_limit' || message.includes('too many requests')){
+          friendlyMessage='Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
+        } else if(!navigator.onLine || message.includes('fetch') || message.includes('network')){
+          friendlyMessage='Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.';
+        }
+      }
+      setAuthNotice(friendlyMessage);
+    }
     finally{setAuthBusy(false);}
   };
   const [legalSection,setLegalSection] = useState('');
