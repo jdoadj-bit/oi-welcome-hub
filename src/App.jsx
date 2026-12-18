@@ -643,6 +643,7 @@ const exerciseImageIds = {
   'Supino máquina ou halteres':'chest-press-machine',
   'Puxada frontal':'lat-pulldown',
   'Puxada frontal neutra':'close-grip-lat-pulldown',
+  'Pullover máquina':'machine-pullover',
   'Elevação pélvica':'hip-thrusts',
   'Elevação de pernas suspensa':'hanging-leg-raise',
   'Supino com halteres em banco baixo':'dumbbell-chest-press',
