@@ -382,3 +382,14 @@
 @media(max-width:600px){.settings-grid{grid-template-columns:1fr}.settings-tile{padding:13px}.auth-card{padding:23px 19px}.auth-card h1{font-size:25px}}
 
 .auth-card .submit-btn:disabled{opacity:.65;cursor:wait}.auth-notice{padding:10px 12px!important;margin:12px 0!important;border:1px solid #7650a0;border-radius:9px;background:#2a1d38;color:#e8d5ff!important;font-size:10px!important;line-height:1.6!important;overflow-wrap:anywhere}
+
+
+/* Opção de manter a sessão no dispositivo */
+.remember-session-option{display:flex;align-items:flex-start;gap:11px;margin:2px 0 14px;padding:12px 13px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:14px;cursor:pointer;background:rgba(255,255,255,.025)}
+.remember-session-option input{position:absolute;opacity:0;width:1px;height:1px}
+.remember-session-check{width:21px;height:21px;flex:0 0 21px;display:grid;place-items:center;border:1.5px solid #777;border-radius:6px;color:transparent;margin-top:1px}
+.remember-session-option input:checked+.remember-session-check{background:#a855f7;border-color:#a855f7;color:#fff}
+.remember-session-option input:focus-visible+.remember-session-check{outline:2px solid #f97316;outline-offset:3px}
+.remember-session-option strong,.remember-session-option small{display:block}
+.remember-session-option strong{font-size:13px;color:var(--text,#fff)}
+.remember-session-option small{font-size:11px;line-height:1.4;color:var(--muted,#aaa);margin-top:3px}
