@@ -117,7 +117,92 @@ const movementType = name => {
   if(/bicicleta|caminhada|esteira|remo|marcha|polichinelo|mobilidade/.test(n)) return 'cardio';
   return 'functional';
 };
+const exerciseImageIds = {
+  'Agachamento goblet':'goblet-squat',
+  'Supino máquina ou halteres':'chest-press-machine',
+  'Puxada frontal':'lat-pulldown',
+  'Elevação pélvica':'hip-thrusts',
+  'Prancha':'plank',
+  'Leg press':'leg-press',
+  'Remada baixa':'seated-cable-row',
+  'Desenvolvimento sentado':'overhead-press',
+  'Mesa flexora':'seated-leg-curl',
+  'Dead bug':'dead-bug',
+  'Afundo apoiado':'reverse-lunge',
+  'Supino inclinado máquina':'smith-machine-incline-press',
+  'Remada unilateral':'dumbbell-row',
+  'Levantamento terra romeno leve':'romanian-deadlift',
+  'Prancha lateral':'side-plank',
+  'Supino máquina':'chest-press-machine',
+  'Desenvolvimento máquina':'shoulder-press-machine',
+  'Crucifixo máquina':'pec-deck',
+  'Elevação lateral':'lateral-raises',
+  'Tríceps na polia':'tricep-pushdowns',
+  'Face pull':'face-pulls',
+  'Rosca direta':'barbell-curl',
+  'Rosca martelo':'hammer-curls',
+  'Supino com halteres':'dumbbell-chest-press',
+  'Pullover na polia':'straight-arm-pulldown',
+  'Tríceps corda':'tricep-pushdowns',
+  'Cadeira extensora':'leg-extension',
+  'Panturrilha em pé':'standing-calf-raise-machine',
+  'Ponte de glúteos':'glute-bridge',
+  'Abdução de quadril':'hip-abduction-machine',
+  'Step-up baixo':'step-ups',
+  'Agachamento no banco':'box-squat',
+  'Cadeira flexora':'seated-leg-curl',
+  'Extensão de quadril na polia':'cable-kickback',
+  'Panturrilha sentada':'seated-calf-raise',
+  'Bicicleta ergométrica — ritmo leve':'stationary-bike',
+  'Caminhada na esteira':'treadmill-incline-walk',
+  'Marcha estacionária':'marching-in-place',
+  'Step baixo':'step-ups',
+  'Bicicleta — intervalos moderados':'stationary-bike',
+  'Caminhada inclinada leve':'treadmill-incline-walk',
+  'Remo ergométrico leve':'rowing-machine',
+  'Polichinelo sem salto':'marching-in-place',
+  'Caminhada de recuperação':'treadmill-incline-walk',
+  'Agachamento até o banco':'box-squat',
+  'Marcha com joelhos baixos':'marching-in-place',
+  'Remada com elástico':'band-row',
+  'Step alternado':'step-ups',
+  'Prancha inclinada':'knee-plank',
+  'Agachamento livre':'squat',
+  'Prancha apoiada':'knee-plank',
+  'Supino reto':'bench-press',
+  'Remada curvada':'bent-over-row',
+  'Levantamento terra romeno':'romanian-deadlift',
+  'Prancha com toque no ombro':'plank-shoulder-tap',
+  'Rosca com halteres':'biceps-curl',
+  'Barra assistida ou puxada':'assisted-pull-up',
+  'Desenvolvimento com halteres':'dumbbell-shoulder-press',
+  'Tríceps testa':'skull-crushers',
+  'Leg press leve':'leg-press',
+  'Afundo com halteres':'dumbbell-lunge',
+  'Bicicleta ergométrica':'stationary-bike',
+  'Remo leve':'rowing-machine',
+  'Esteira inclinada':'treadmill-incline-walk',
+  'Remo ergométrico':'rowing-machine',
+  'Esteira':'treadmill-run',
+  'Circuito de step':'step-ups'
+};
+const exerciseAssetBase = 'https://cdn.jsdelivr.net/gh/hitmanrepo/open-exercise-illustrations@2786aefa4b36a08faeca8114e0d1eb0af3ef6732/images';
+
 function ExerciseIllustration({name}) {
+  const exerciseId=exerciseImageIds[name];
+  if (exerciseId) {
+    const isHold=['plank','side-plank','knee-plank','stationary-bike','treadmill-incline-walk','treadmill-run'].includes(exerciseId);
+    const first=isHold?'hold':'start';
+    const second=isHold?'hold':'end';
+    return <div className="exercise-illustration exercise-sequence" role="group" aria-label={`Demonstração ilustrada de ${name}`}>
+      <div className="exercise-illustration-heading"><span>DEMONSTRAÇÃO DO EXERCÍCIO</span><strong>{name}</strong></div>
+      <div className="exercise-sequence-frames">
+        <figure><img src={`${exerciseAssetBase}/${exerciseId}/${first}.webp`} alt={`${name} — posição inicial`} loading="lazy"/><figcaption>{isHold?'POSIÇÃO DE SUSTENTAÇÃO':'1 · POSIÇÃO INICIAL'}</figcaption></figure>
+        {!isHold&&<figure><img src={`${exerciseAssetBase}/${exerciseId}/end.webp`} alt={`${name} — posição final do movimento`} loading="lazy"/><figcaption>2 · FINAL DO MOVIMENTO</figcaption></figure>}
+      </div>
+      <small>Sequência ilustrativa CC0 1.0. As imagens são geradas por IA e não foram validadas por profissionais; confirme a técnica com um profissional de educação física.</small>
+    </div>;
+  }
   const type=movementType(name);
   const poses={
     legs:[['M90 48 L90 91','M90 60 L68 78 M90 60 L112 78','M90 91 L72 132 M90 91 L108 132'],['M90 54 L90 88','M90 63 L66 82 M90 63 L114 82','M90 88 L68 116 L60 134 M90 88 L112 116 L120 134']],
