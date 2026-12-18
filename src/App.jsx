@@ -366,9 +366,23 @@ export default function App() {
           if (Number.isFinite(saved.stepGoal)) setStepGoal(saved.stepGoal);
           if (Array.isArray(saved.stepEntries)) setStepEntries(saved.stepEntries);
           if (Array.isArray(saved.activityLog)) setActivityLog(saved.activityLog);
+          localStorage.setItem('murcheifit-data-owner',authUser.id);
           setCloudSyncStatus('Dados recuperados da nuvem');
         } else {
-          const localSnapshot = {
+          // Só migra dados locais sem proprietário definido ou pertencentes a esta conta.
+          // Isso impede que uma segunda conta no mesmo navegador receba dados da primeira.
+          const localOwner=localStorage.getItem('murcheifit-data-owner');
+          const belongsToAnotherAccount=Boolean(localOwner && localOwner!==authUser.id);
+          if (belongsToAnotherAccount) {
+            setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
+            setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setWaterLog([]);
+            setStepGoal(7000); setStepEntries([]); setActivityLog([]);
+          }
+          const localSnapshot = belongsToAnotherAccount ? {
+            habits: initialHabits.map(({id,title,detail,done,tag,custom})=>({id,title,detail,done,tag,custom:!!custom})),
+            weightEntries: [], workoutHistory: [], workoutSchedule: [], nutritionProfile: {},
+            foodLog: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
+          } : {
             habits: JSON.parse(localStorage.getItem('murcheifit-habits')||'null') || cloudData.habits,
             weightEntries: JSON.parse(localStorage.getItem('murcheifit-weight-entries')||'null') || entries,
             workoutHistory: JSON.parse(localStorage.getItem('murcheifit-workout-history')||'null') || workoutHistory,
@@ -382,7 +396,8 @@ export default function App() {
           };
           const {error:saveError}=await supabase.from('user_app_data').upsert({user_id:authUser.id,data:localSnapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});
           if (saveError) throw saveError;
-          if (!cancelled) setCloudSyncStatus('Dados deste dispositivo enviados para a nuvem');
+          localStorage.setItem('murcheifit-data-owner',authUser.id);
+          if (!cancelled) setCloudSyncStatus(belongsToAnotherAccount ? 'Conta nova preparada com dados separados' : 'Dados deste dispositivo enviados para a nuvem');
         }
         if (!cancelled) setCloudSyncReady(true);
       } catch(error) {
