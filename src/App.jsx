@@ -1560,7 +1560,7 @@ export default function App() {
       </section> : activeTab==='Planos' ? <section className="subpage plans-page">
         <div className="eyebrow"><Sparkles size={15}/> ESCOLHA SUA JORNADA</div>
         <h1>Seu progresso merece <span>o plano certo.</span></h1>
-        <p className="sub-intro">Comece grátis e evolua quando quiser. Os recursos pagos serão liberados após a integração segura das assinaturas.</p>
+        <p className="sub-intro">O plano Gratuito continua disponível. Básico, Pro e Ultra permanecem bloqueados até que o sistema de pagamentos e a validação segura das assinaturas estejam ativos.</p>
         <div className="billing-toggle" aria-label="Periodicidade de cobrança"><button className={billingCycle==='Mensal'?'active':''} onClick={()=>setBillingCycle('Mensal')}>Mensal</button><button className={billingCycle==='Semestral'?'active':''} onClick={()=>setBillingCycle('Semestral')}>Semestral</button><button className={billingCycle==='Anual'?'active':''} onClick={()=>setBillingCycle('Anual')}>Anual</button></div>
         <div className="plans-grid">{subscriptionPlans.map(plan=><article className={'plan-card '+(plan.highlight?'plan-featured':'')} key={plan.id}>
           <span className="plan-tag">{plan.tag}</span><h3>{plan.name}</h3><p>{plan.description}</p>
@@ -1568,7 +1568,7 @@ export default function App() {
           <div className="plan-divider"/>
           <strong className="plan-includes">O que está incluído</strong>
           <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/><span>{feature}</span></li>)}</ul>
-          <button className={plan.id==='free'?'plan-cta current':'plan-cta'} onClick={()=>plan.id==='free'?notify('Você já pode aproveitar o plano Gratuito!'):notify('O plano '+plan.name+' será liberado assim que os pagamentos forem integrados.')}>{plan.id==='free'?'Plano atual':'Quero conhecer o '+plan.name}</button>
+          <button type="button" className={plan.id==='free'?'plan-cta current':'plan-cta'} disabled={plan.id!=='free'} onClick={()=>plan.id==='free'&&notify('Você já pode aproveitar o plano Gratuito!')}>{plan.id==='free'?'Plano gratuito disponível':<><Lock size={15}/> Assinatura bloqueada</>}</button>
         </article>)}</div>
         <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores sugeridos: cobrança mensal recorrente, semestral à vista (6 meses) ou anual à vista. A contratação será ativada após a integração segura dos pagamentos.</p></div>
       </section> : activeTab==='Treinos' ? <section className="subpage workout-page">
@@ -1582,10 +1582,10 @@ export default function App() {
             <div className="exclusive-program-top"><span className="level-pill">{program.name}</span><span className="exclusive-lock"><Lock size={14}/> Exclusivo</span></div>
             <h3>{program.tag}</h3><p>{program.description}</p>
             <div className="exclusive-program-meta"><span>{program.level}</span><span>{program.frequency}</span></div>
-            <div className="exclusive-session-list">{program.sessions.map(session=><details key={session.name}><summary><strong>{session.name}</strong><small>{session.focus}</small></summary><ul>{session.items.map(item=><li key={item}>{item}</li>)}</ul></details>)}</div>
-            <button type="button" className="plan-cta" onClick={()=>setActiveTab('Planos')}>Conhecer plano {program.name}</button>
+            <div className="premium-locked-content"><Lock size={22}/><strong>Conteúdo exclusivo bloqueado</strong><span>Os treinos, exercícios e detalhes deste programa só serão exibidos após a confirmação de uma assinatura ativa.</span></div>
+            <button type="button" className="plan-cta" onClick={()=>setActiveTab('Planos')}><Lock size={15}/> Ver plano {program.name}</button>
           </article>)}</div>
-          <p className="workout-note"><Lock size={15}/> Os programas são apresentados como prévia. A ativação real depende da integração de pagamentos e da validação segura da assinatura.</p>
+          <p className="workout-note"><Lock size={15}/> Todos os programas pagos estão bloqueados neste momento. Nenhum acesso premium será liberado por seleção manual ou por dados salvos no navegador; a liberação dependerá da confirmação segura do pagamento.</p>
         </div>
         <div className="workout-filters workout-filter-grid">
           <div><label htmlFor="workout-type">Categoria</label><select id="workout-type" value={workoutType} onChange={e=>{const next=e.target.value;setWorkoutType(next);setWorkoutOptionId(workoutOptions[next][0].id);}}>{workoutTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></div>
