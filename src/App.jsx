@@ -642,6 +642,7 @@ const exerciseImageIds = {
   'Agachamento goblet':'goblet-squat',
   'Supino máquina ou halteres':'chest-press-machine',
   'Puxada frontal':'lat-pulldown',
+  'Puxada frontal neutra':'close-grip-lat-pulldown',
   'Elevação pélvica':'hip-thrusts',
   'Elevação de pernas suspensa':'hanging-leg-raise',
   'Supino com halteres em banco baixo':'dumbbell-chest-press',
@@ -1015,7 +1016,7 @@ function ExerciseIllustration({name}) {
       <div className="exercise-illustration-heading"><span>DEMONSTRAÇÃO DO EXERCÍCIO</span><strong>{name}</strong></div>
       <div className="exercise-sequence-frames">
         <figure><img src={`${exerciseAssetBase}/${exerciseId}/${first}.webp`} alt={`${name} — posição inicial`} loading="lazy"/><figcaption>{isHold?'POSIÇÃO DE SUSTENTAÇÃO':'1 · POSIÇÃO INICIAL'}</figcaption></figure>
-        {!isHold&&<figure><img src={`${exerciseAssetBase}/${exerciseId}/end.webp`} alt={`${name} — posição final do movimento`} loading="lazy"/><figcaption>2 · FINAL DO MOVIMENTO</figcaption></figure>}
+        {!isHold&&<figure><img src={`${exerciseAssetBase}/${exerciseId}/end.webp`} alt={`${name} — posição final do movimento`} loading="lazy"/><figcaption>2 · MOVIMENTO</figcaption></figure>}
       </div>
       <small>Sequência ilustrativa CC0 1.0. As imagens são geradas por IA e não foram validadas por profissionais; confirme a técnica com um profissional de educação física.</small>
     </div>;
