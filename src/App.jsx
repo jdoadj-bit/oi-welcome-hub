@@ -138,6 +138,7 @@ export default function App() {
   const [authMode,setAuthMode] = useState('login');
   const [authMethod,setAuthMethod] = useState('email');
   const [authIdentifier,setAuthIdentifier] = useState('');
+  const [savedLoginAccounts,setSavedLoginAccounts] = useState(() => { try { const items=JSON.parse(localStorage.getItem('murcheifit-login-accounts')||'[]'); return Array.isArray(items)?items.slice(0,5):[]; } catch { return []; } });
   const [authPassword,setAuthPassword] = useState('');
   const [authName,setAuthName] = useState('');
   const [authOtp,setAuthOtp] = useState('');
@@ -157,6 +158,7 @@ export default function App() {
         const user=data.session.user;
         const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:accountProfile.plan || 'Gratuito'};
         setAccountProfile(profile); localStorage.setItem('murcheifit-account',JSON.stringify(profile));
+        rememberLoginAccount(user);
         setAuthScreen('');
       }
     });
@@ -167,6 +169,8 @@ export default function App() {
     });
     return ()=>subscription.unsubscribe();
   }, []);
+  const rememberLoginAccount = (user) => { const identifier=user.email || user.phone || ''; if(!identifier)return; const account={identifier,method:user.email?'email':'phone',name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta'}; setSavedLoginAccounts(current=>{const next=[account,...current.filter(item=>item.identifier.toLowerCase()!==identifier.toLowerCase())].slice(0,5);localStorage.setItem('murcheifit-login-accounts',JSON.stringify(next));return next;}); };
+  const handleGoogleLogin = async () => { if(!isSupabaseConfigured){setAuthNotice('A autenticação ainda não está configurada.');return;} if(authBusy)return; setAuthBusy(true);setAuthNotice(''); try { const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+import.meta.env.BASE_URL,queryParams:{prompt:'select_account'}}}); if(error)throw error; } catch(error) {setAuthNotice(error.message || 'Não foi possível iniciar o acesso com Google.');setAuthBusy(false);} };
   const handleAuthSubmit = async (event) => {
     event?.preventDefault?.();
     if(!isSupabaseConfigured){setAuthNotice('A integração está pronta no código, mas falta configurar VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no ambiente de publicação.');return;}
@@ -180,7 +184,7 @@ export default function App() {
         if(result.error)throw result.error;
         const user=result.data.user;
         const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:'Gratuito'};
-        setAccountProfile(profile);localStorage.setItem('murcheifit-account',JSON.stringify(profile));setAuthScreen('');sessionStorage.removeItem('murcheifit-guest');notify('Login realizado com sucesso!');
+        setAccountProfile(profile);localStorage.setItem('murcheifit-account',JSON.stringify(profile));rememberLoginAccount(user);setAuthScreen('');sessionStorage.removeItem('murcheifit-guest');notify('Login realizado com sucesso!');
       } else if(authMode==='register'){
         if(authPassword.length<8)throw new Error('Use uma senha com pelo menos 8 caracteres.');
         result=authMethod==='email'?await supabase.auth.signUp({email:identifier,password:authPassword,options:{data:{full_name:authName},emailRedirectTo:window.location.origin+import.meta.env.BASE_URL}}):await supabase.auth.signUp({phone:identifier,password:authPassword,options:{data:{full_name:authName}}});
@@ -669,12 +673,13 @@ export default function App() {
     {authScreen&&<div className="auth-screen"><form className="auth-card" onSubmit={handleAuthSubmit}><div className="auth-brand"><span className="brand-mark"><Leaf size={24}/></span><strong>murchei<span>fit</span></strong></div><span className="eyebrow">BEM-VINDO À SUA JORNADA</span>
       <h1>{authMode==='login'?'Que bom ter você de volta.':authMode==='register'?'Crie sua conta.':authMode==='recover'?'Recupere seu acesso.':authMode==='verify'?'Confirme seu contato.':authMode==='newpassword'?'Nova senha.':'Digite o código recebido.'}</h1>
       <p>{authMode==='login'?'Entre com seu e-mail ou telefone e senha.':authMode==='register'?'Cadastre seus dados para começar a usar o MurcheiFit.':authMode==='recover'?'Informe o contato vinculado à sua conta.':authMode==='verify'?'Enviamos um código para confirmar que o contato é seu.':authMode==='newpassword'?'Crie uma senha segura para continuar.':'Informe o código recebido por SMS.'}</p>
-      {authMode==='register'&&<label>Nome completo<input value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?" required/></label>}
+      {authMode==='login'&&savedLoginAccounts.length>0&&<div className="saved-accounts"><span className="saved-accounts-title">CONTAS USADAS ANTERIORMENTE</span>{savedLoginAccounts.map(account=><button type="button" className={'saved-account'+(authIdentifier===account.identifier?' selected':'')} key={account.identifier} onClick={()=>{setAuthMethod(account.method);setAuthIdentifier(account.identifier);setAuthNotice('');}}><span className="saved-account-avatar">{account.name?.trim()?.charAt(0)?.toUpperCase()||'U'}</span><span><strong>{account.name}</strong><small>{account.identifier}</small></span><span className="saved-account-action">Usar</span></button>)}</div>}{authMode==='register'&&<label>Nome completo<input value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?" required/></label>}
       {['login','register','recover'].includes(authMode)&&<><div className="auth-method"><button type="button" className={authMethod==='email'?'active':''} onClick={()=>setAuthMethod('email')}><Mail size={15}/> E-mail</button><button type="button" className={authMethod==='phone'?'active':''} onClick={()=>setAuthMethod('phone')}><Phone size={15}/> Telefone</button></div><label>{authMethod==='email'?'E-mail':'Número de telefone'}<input value={authIdentifier} onChange={e=>setAuthIdentifier(e.target.value)} type={authMethod==='email'?'email':'tel'} placeholder={authMethod==='email'?'voce@email.com':'+55 11 99999-9999'} required/></label></>}
       {['login','register'].includes(authMode)&&<label>Senha<input value={authPassword} onChange={e=>setAuthPassword(e.target.value)} type="password" placeholder="Mínimo de 8 caracteres" autoComplete={authMode==='login'?'current-password':'new-password'} required/></label>}
       {['verify','recoververify'].includes(authMode)&&<label>Código de confirmação<input value={authOtp} onChange={e=>setAuthOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="Digite o código recebido" required/></label>}
       {authMode==='newpassword'&&<label>Nova senha<input value={authNewPassword} onChange={e=>setAuthNewPassword(e.target.value)} type="password" autoComplete="new-password" placeholder="Mínimo de 8 caracteres" required/></label>}
-      <button className="submit-btn" type="submit" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='register'?'Criar conta e enviar código':authMode==='recover'?'Enviar instruções de recuperação':authMode==='newpassword'?'Salvar nova senha':'Confirmar código'} <ArrowRight size={16}/></button>
+      {authMode==='login'&&<><div className="auth-divider"><span>ou entre com</span></div><button type="button" className="google-login-btn" disabled={authBusy} onClick={handleGoogleLogin}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.46-4.13 7.12-10.2 7.12-17.58Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.65-5.93c-2.12 1.42-4.83 2.27-8.25 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg>Continuar com Google</button></>}
+       <button className="submit-btn" type="submit" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='register'?'Criar conta e enviar código':authMode==='recover'?'Enviar instruções de recuperação':authMode==='newpassword'?'Salvar nova senha':'Confirmar código'} <ArrowRight size={16}/></button>
       {authNotice&&<p className="auth-notice" role="status">{authNotice}</p>}
       <div className="auth-links">{authMode==='login'&&<><button type="button" onClick={()=>{setAuthMode('recover');setAuthNotice('');}}>Esqueci minha senha</button><button type="button" onClick={()=>{setAuthMode('register');setAuthNotice('');}}>Criar uma conta</button></>}{authMode!=='login'&&<button type="button" onClick={()=>{setAuthMode('login');setAuthNotice('');}}>Voltar para entrar</button>}</div>
       <div className="auth-security"><ShieldCheck size={16}/><span>{isSupabaseConfigured?'Conexão de autenticação configurada. Seus dados de senha são gerenciados pelo provedor seguro.':'Falta conectar as variáveis do Supabase para ativar a autenticação.'}</span></div>
