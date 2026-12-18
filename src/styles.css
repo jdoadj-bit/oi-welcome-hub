@@ -379,3 +379,5 @@
 :root[data-theme="day"] .settings-detail>p strong,:root[data-theme="day"] .settings-note strong{color:#30243a}
 :root[data-theme="aurora"] .settings-tile,:root[data-theme="aurora"] .settings-detail{background:#10272c;border-color:#245058}
 @media(max-width:600px){.settings-grid{grid-template-columns:1fr}.settings-tile{padding:13px}.auth-card{padding:23px 19px}.auth-card h1{font-size:25px}}
+
+.auth-card .submit-btn:disabled{opacity:.65;cursor:wait}.auth-notice{padding:10px 12px!important;margin:12px 0!important;border:1px solid #7650a0;border-radius:9px;background:#2a1d38;color:#e8d5ff!important;font-size:10px!important;line-height:1.6!important;overflow-wrap:anywhere}
