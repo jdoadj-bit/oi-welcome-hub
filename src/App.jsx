@@ -349,6 +349,11 @@ export default function App() {
     }
     setCloudSyncReady(false);
     setCloudSyncStatus('Sincronizando seus dados...');
+    if (localStorage.getItem('murcheifit-data-owner') && localStorage.getItem('murcheifit-data-owner') !== authUser.id) {
+      setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
+      setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setWaterLog([]);
+      setStepGoal(7000); setStepEntries([]); setActivityLog([]);
+    }
     (async () => {
       try {
         const {data,error} = await supabase.from('user_app_data').select('data').eq('user_id',authUser.id).maybeSingle();
