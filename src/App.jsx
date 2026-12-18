@@ -223,7 +223,7 @@ export default function App() {
           friendlyMessage='Seu e-mail ainda não foi confirmado. Confira sua caixa de entrada e confirme o cadastro.';
         } else if(code==='invalid_credentials' || message.includes('invalid login credentials')){
           // O Supabase usa a mesma resposta para usuário inexistente e senha incorreta.
-          friendlyMessage='E-mail/telefone ou senha incorretos. Confira os dados ou use “Esqueci minha senha”.';
+          friendlyMessage='Não foi possível entrar com esses dados. Se ainda não possui cadastro, toque em “Criar uma conta”. Se já possui cadastro, confira sua senha ou use “Esqueci minha senha”.';
         } else if(code==='over_request_rate_limit' || message.includes('too many requests')){
           friendlyMessage='Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.';
         } else if(!navigator.onLine || message.includes('fetch') || message.includes('network')){
