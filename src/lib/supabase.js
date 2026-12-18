@@ -7,6 +7,13 @@ const configuredUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
 let supabaseUrl = '';
+let rememberSessionChoice = true;
+export const setRememberSession = (remember) => {
+  rememberSessionChoice = Boolean(remember);
+  try {
+    localStorage.setItem('murcheifit-remember-session', rememberSessionChoice ? '1' : '0');
+  } catch {}
+};
 if (configuredUrl) {
   try {
     const parsedUrl = new URL(configuredUrl);
@@ -25,6 +32,20 @@ export const supabase = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
+        storage: {
+          getItem: (key) => {
+            try { return localStorage.getItem(key) ?? sessionStorage.getItem(key); } catch { return null; }
+          },
+          setItem: (key, value) => {
+            try {
+              if (rememberSessionChoice) { localStorage.setItem(key, value); sessionStorage.removeItem(key); }
+              else { sessionStorage.setItem(key, value); localStorage.removeItem(key); }
+            } catch {}
+          },
+          removeItem: (key) => {
+            try { localStorage.removeItem(key); sessionStorage.removeItem(key); } catch {}
+          },
+        },
       },
     })
   : null;
