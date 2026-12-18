@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { supabase, isSupabaseConfigured } from './lib/supabase.js';
 import { Activity, Apple, Bike, Palette, Sun, Moon, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 
 const initialHabits = [
@@ -139,8 +140,77 @@ export default function App() {
   const [authIdentifier,setAuthIdentifier] = useState('');
   const [authPassword,setAuthPassword] = useState('');
   const [authName,setAuthName] = useState('');
+  const [authOtp,setAuthOtp] = useState('');
+  const [authNewPassword,setAuthNewPassword] = useState('');
+  const [authBusy,setAuthBusy] = useState(false);
+  const [authNotice,setAuthNotice] = useState('');
+  const [authUser,setAuthUser] = useState(null);
   const [accountProfile,setAccountProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-account') || 'null') || {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } catch { return {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } });
   const [settingsSection,setSettingsSection] = useState('principal');
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    supabase.auth.getSession().then(({data}) => {
+      if (data.session?.user) {
+        setAuthUser(data.session.user);
+        const user=data.session.user;
+        const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:accountProfile.plan || 'Gratuito'};
+        setAccountProfile(profile); localStorage.setItem('murcheifit-account',JSON.stringify(profile));
+        setAuthScreen('');
+      }
+    });
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{
+      setAuthUser(session?.user || null);
+      if(session?.user) setAuthScreen('');
+      if(_event==='PASSWORD_RECOVERY'){setAuthMode('newpassword');setAuthScreen('login');setAuthNotice('Defina uma nova senha para sua conta.');}
+    });
+    return ()=>subscription.unsubscribe();
+  }, []);
+  const handleAuthSubmit = async (event) => {
+    event?.preventDefault?.();
+    if(!isSupabaseConfigured){setAuthNotice('A integração está pronta no código, mas falta configurar VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no ambiente de publicação.');return;}
+    if(authBusy)return;
+    setAuthBusy(true);setAuthNotice('');
+    try {
+      let result;
+      const identifier=authIdentifier.trim();
+      if(authMode==='login'){
+        result=authMethod==='email'?await supabase.auth.signInWithPassword({email:identifier,password:authPassword}):await supabase.auth.signInWithPassword({phone:identifier,password:authPassword});
+        if(result.error)throw result.error;
+        const user=result.data.user;
+        const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:'Gratuito'};
+        setAccountProfile(profile);localStorage.setItem('murcheifit-account',JSON.stringify(profile));setAuthScreen('');sessionStorage.removeItem('murcheifit-guest');notify('Login realizado com sucesso!');
+      } else if(authMode==='register'){
+        if(authPassword.length<8)throw new Error('Use uma senha com pelo menos 8 caracteres.');
+        result=authMethod==='email'?await supabase.auth.signUp({email:identifier,password:authPassword,options:{data:{full_name:authName}}}):await supabase.auth.signUp({phone:identifier,password:authPassword,options:{data:{full_name:authName}}});
+        if(result.error)throw result.error;
+        setAuthMode('verify');setAuthNotice('Código enviado. Confira seu e-mail ou SMS e informe o código abaixo.');
+      } else if(authMode==='recover'){
+        if(authMethod==='email'){
+          result=await supabase.auth.resetPasswordForEmail(identifier,{redirectTo:window.location.origin+window.location.pathname});
+          if(result.error)throw result.error;
+          setAuthNotice('Se existir uma conta vinculada, enviaremos um link de recuperação para o e-mail informado.');
+        } else {
+          result=await supabase.auth.signInWithOtp({phone:identifier,options:{shouldCreateUser:false}});
+          if(result.error)throw result.error;
+          setAuthMode('recoververify');setAuthNotice('Se o telefone estiver cadastrado, enviaremos um código por SMS.');
+        }
+      } else if(authMode==='verify'){
+        result=authMethod==='email'?await supabase.auth.verifyOtp({email:identifier,token:authOtp,type:'signup'}):await supabase.auth.verifyOtp({phone:identifier,token:authOtp,type:'sms'});
+        if(result.error)throw result.error;
+        setAuthNotice('Contato confirmado! Você já pode entrar.');setAuthMode('login');
+      } else if(authMode==='recoververify'){
+        result=await supabase.auth.verifyOtp({phone:identifier,token:authOtp,type:'sms'});
+        if(result.error)throw result.error;
+        setAuthMode('newpassword');setAuthNotice('Código validado. Escolha sua nova senha.');
+      } else if(authMode==='newpassword'){
+        if(authNewPassword.length<8)throw new Error('A nova senha precisa ter pelo menos 8 caracteres.');
+        result=await supabase.auth.updateUser({password:authNewPassword});
+        if(result.error)throw result.error;
+        setAuthMode('login');setAuthNotice('Senha atualizada. Entre com sua nova senha.');
+      }
+    } catch(error){setAuthNotice(error.message || 'Não foi possível concluir. Verifique os dados e tente novamente.');}
+    finally{setAuthBusy(false);}
+  };
   const [legalSection,setLegalSection] = useState('');
   const [billingCycle,setBillingCycle] = useState('Mensal');
   const [theme,setTheme] = useState(() => localStorage.getItem('murcheifit-theme') || 'night');
@@ -274,7 +344,7 @@ export default function App() {
           <button className="settings-tile" onClick={()=>setSettingsSection('privacidade')}><span><ShieldCheck/></span><strong>Privacidade e segurança</strong><small>Dados, proteção e políticas</small><ArrowRight/></button>
         </div>
         {settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Seus dados neste protótipo.</strong><br/>Registros atuais ficam no armazenamento local deste navegador. Para sincronização entre dispositivos e autenticação real, será necessário conectar um serviço seguro de contas.</p></div> :
-        settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><small>Plano {accountProfile.plan || 'Gratuito'}</small></div></div><button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button><button className="settings-text-button" onClick={()=>{setAccountProfile({name:'Visitante',email:'',phone:'',plan:'Gratuito'});localStorage.removeItem('murcheifit-account');sessionStorage.setItem('murcheifit-guest','1');notify('Perfil local desconectado.');}}>Sair desta conta local</button></div> :
+        settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><small>Plano {accountProfile.plan || 'Gratuito'}</small></div></div><button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button><button className="settings-text-button" onClick={async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();setAccountProfile({name:'Visitante',email:'',phone:'',plan:'Gratuito'});localStorage.removeItem('murcheifit-account');sessionStorage.setItem('murcheifit-guest','1');setAuthScreen('');notify('Sessão encerrada.');}}>Sair desta conta local</button></div> :
         settingsSection==='sobre' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">IDENTIDADE</span><h3>Sobre o MurcheiFit</h3></div><Info/></div><p>MurcheiFit é um aplicativo de bem-estar, hábitos, alimentação e atividade física, criado para ajudar pessoas a organizar sua rotina e acompanhar sua evolução.</p><p><strong>Criação e desenvolvimento:</strong> projeto independente MurcheiFit, desenvolvido por seu criador no repositório oi-welcome-hub.</p><p><strong>Direitos autorais:</strong> © 2026 MurcheiFit. Os elementos originais do aplicativo são protegidos por direitos autorais. Marcas, bibliotecas e imagens de terceiros pertencem aos respectivos titulares.</p><p><strong>Versão:</strong> 1.0 · <strong>Plataforma:</strong> aplicativo web responsivo.</p><p className="activity-hint">O nome legal do responsável, CNPJ e endereço de contato devem ser preenchidos pelo proprietário antes da publicação comercial.</p></div> :
         <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">SEUS DIREITOS</span><h3>Privacidade e segurança</h3></div><ShieldCheck/></div><p>O protótipo armazena hábitos, peso e registros de atividades localmente no navegador. Esses dados não são sincronizados com uma conta nem enviados a um servidor por esta versão.</p><p><strong>Senhas:</strong> não digite senhas reais enquanto o serviço de autenticação não estiver configurado. O aplicativo ainda não envia códigos de verificação ou recuperação.</p><p><strong>LGPD:</strong> antes do lançamento, publique uma política completa com identificação do controlador, finalidade e base legal do tratamento, compartilhamentos, retenção, direitos do titular e canal para solicitações.</p><div className="legal-links"><button onClick={()=>setLegalSection(legalSection==='privacy'?'':'privacy')}><FileText size={16}/> Política de privacidade <ChevronDown size={15}/></button>{legalSection==='privacy'&&<p>Esta versão de demonstração guarda os registros no dispositivo do usuário. A versão final deverá informar todos os dados coletados, finalidades, fornecedores, prazos de retenção e procedimentos para acesso, correção e exclusão, conforme a LGPD.</p>}<button onClick={()=>setLegalSection(legalSection==='terms'?'':'terms')}><FileText size={16}/> Termos de uso <ChevronDown size={15}/></button>{legalSection==='terms'&&<p>O MurcheiFit oferece ferramentas informativas de organização e bem-estar, não substitui orientação médica, nutricional ou profissional de educação física. O usuário deve utilizar os recursos de forma responsável e respeitar as leis aplicáveis.</p>}</div><p className="activity-hint">Os textos acima são uma base inicial e precisam de revisão jurídica e complementação antes do lançamento.</p></div>}
       </section> : activeTab==='Início' ? <>
@@ -471,16 +541,20 @@ export default function App() {
     </main>
     {selectedMedia&&<div className="media-lightbox" role="dialog" aria-modal="true" aria-label={selectedMedia.title} onClick={()=>setSelectedMedia(null)}><div className="media-lightbox-card" onClick={e=>e.stopPropagation()}><button type="button" className="media-lightbox-close" onClick={()=>setSelectedMedia(null)} aria-label="Fechar imagem"><X size={20}/></button><img src={selectedMedia.src} alt={selectedMedia.title}/><div><strong>{selectedMedia.title}</strong><p>{selectedMedia.caption}</p></div></div></div>}
     <nav className="mobile-nav">{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'selected':''} onClick={()=>setActiveTab(label)}><Icon size={20}/><span>{label}</span></button>)}</nav>
-    {authScreen&&<div className="auth-screen"><div className="auth-card"><div className="auth-brand"><span className="brand-mark"><Leaf size={24}/></span><strong>murchei<span>fit</span></strong></div><span className="eyebrow">BEM-VINDO À SUA JORNADA</span><h1>{authMode==='login'?'Que bom ter você de volta.':authMode==='register'?'Crie sua conta.':'Recupere seu acesso.'}</h1><p>{authMode==='login'?'Entre com seu e-mail ou telefone e senha.':authMode==='register'?'Cadastre seus dados para começar a usar o MurcheiFit.':'Informe o contato vinculado à sua conta para iniciar a recuperação.'}</p>
-      {authMode==='register'&&<label>Nome completo<input value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?"/></label>}
-      <div className="auth-method"><button className={authMethod==='email'?'active':''} onClick={()=>setAuthMethod('email')}><Mail size={15}/> E-mail</button><button className={authMethod==='phone'?'active':''} onClick={()=>setAuthMethod('phone')}><Phone size={15}/> Telefone</button></div>
-      <label>{authMethod==='email'?'E-mail':'Número de telefone'}<input value={authIdentifier} onChange={e=>setAuthIdentifier(e.target.value)} type={authMethod==='email'?'email':'tel'} placeholder={authMethod==='email'?'voce@email.com':'+55 (00) 00000-0000'}/></label>
-      {authMode!=='recover'&&<label>Senha<input value={authPassword} onChange={e=>setAuthPassword(e.target.value)} type="password" placeholder="Digite sua senha" autoComplete={authMode==='login'?'current-password':'new-password'}/></label>}
-      <button className="submit-btn" onClick={()=>notify('Autenticação ainda não conectada. Configure um provedor seguro para habilitar login, envio de códigos e recuperação.')}>{authMode==='login'?'Entrar':authMode==='register'?'Criar conta e enviar código':'Enviar instruções de recuperação'} <ArrowRight size={16}/></button>
-      <div className="auth-links">{authMode==='login'&&<><button onClick={()=>setAuthMode('recover')}>Esqueci minha senha</button><button onClick={()=>setAuthMode('register')}>Criar uma conta</button></>}{authMode!=='login'&&<button onClick={()=>setAuthMode('login')}>Voltar para entrar</button>}</div>
-      <div className="auth-security"><ShieldCheck size={16}/><span>Login seguro, confirmação e recuperação serão ativados após conectar o serviço de autenticação. Nenhuma senha é salva neste protótipo.</span></div>
-      <button className="guest-entry" onClick={()=>{setAuthScreen('');sessionStorage.setItem('murcheifit-guest','1');}}>Continuar como visitante por enquanto</button>
-    </div></div>}
+    {authScreen&&<div className="auth-screen"><form className="auth-card" onSubmit={handleAuthSubmit}><div className="auth-brand"><span className="brand-mark"><Leaf size={24}/></span><strong>murchei<span>fit</span></strong></div><span className="eyebrow">BEM-VINDO À SUA JORNADA</span>
+      <h1>{authMode==='login'?'Que bom ter você de volta.':authMode==='register'?'Crie sua conta.':authMode==='recover'?'Recupere seu acesso.':authMode==='verify'?'Confirme seu contato.':authMode==='newpassword'?'Nova senha.':'Digite o código recebido.'}</h1>
+      <p>{authMode==='login'?'Entre com seu e-mail ou telefone e senha.':authMode==='register'?'Cadastre seus dados para começar a usar o MurcheiFit.':authMode==='recover'?'Informe o contato vinculado à sua conta.':authMode==='verify'?'Enviamos um código para confirmar que o contato é seu.':authMode==='newpassword'?'Crie uma senha segura para continuar.':'Informe o código recebido por SMS.'}</p>
+      {authMode==='register'&&<label>Nome completo<input value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?" required/></label>}
+      {['login','register','recover'].includes(authMode)&&<><div className="auth-method"><button type="button" className={authMethod==='email'?'active':''} onClick={()=>setAuthMethod('email')}><Mail size={15}/> E-mail</button><button type="button" className={authMethod==='phone'?'active':''} onClick={()=>setAuthMethod('phone')}><Phone size={15}/> Telefone</button></div><label>{authMethod==='email'?'E-mail':'Número de telefone'}<input value={authIdentifier} onChange={e=>setAuthIdentifier(e.target.value)} type={authMethod==='email'?'email':'tel'} placeholder={authMethod==='email'?'voce@email.com':'+55 11 99999-9999'} required/></label></>}
+      {['login','register'].includes(authMode)&&<label>Senha<input value={authPassword} onChange={e=>setAuthPassword(e.target.value)} type="password" placeholder="Mínimo de 8 caracteres" autoComplete={authMode==='login'?'current-password':'new-password'} required/></label>}
+      {['verify','recoververify'].includes(authMode)&&<label>Código de confirmação<input value={authOtp} onChange={e=>setAuthOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="Digite o código recebido" required/></label>}
+      {authMode==='newpassword'&&<label>Nova senha<input value={authNewPassword} onChange={e=>setAuthNewPassword(e.target.value)} type="password" autoComplete="new-password" placeholder="Mínimo de 8 caracteres" required/></label>}
+      <button className="submit-btn" type="submit" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='register'?'Criar conta e enviar código':authMode==='recover'?'Enviar instruções de recuperação':authMode==='newpassword'?'Salvar nova senha':'Confirmar código'} <ArrowRight size={16}/></button>
+      {authNotice&&<p className="auth-notice" role="status">{authNotice}</p>}
+      <div className="auth-links">{authMode==='login'&&<><button type="button" onClick={()=>{setAuthMode('recover');setAuthNotice('');}}>Esqueci minha senha</button><button type="button" onClick={()=>{setAuthMode('register');setAuthNotice('');}}>Criar uma conta</button></>}{authMode!=='login'&&<button type="button" onClick={()=>{setAuthMode('login');setAuthNotice('');}}>Voltar para entrar</button>}</div>
+      <div className="auth-security"><ShieldCheck size={16}/><span>{isSupabaseConfigured?'Conexão de autenticação configurada. Seus dados de senha são gerenciados pelo provedor seguro.':'Falta conectar as variáveis do Supabase para ativar a autenticação.'}</span></div>
+      <button type="button" className="guest-entry" onClick={()=>{setAuthScreen('');sessionStorage.setItem('murcheifit-guest','1');}}>Continuar como visitante por enquanto</button>
+    </form></div>}
     {showWeight&&<div className="modal-backdrop" onClick={()=>setShowWeight(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowWeight(false)}><X size={19}/></button><span className="eyebrow"><Scale size={14}/> REGISTRO PESSOAL</span><h2>Um novo passo na sua jornada.</h2><p>O peso é só um dado entre tantos. Registre se fizer sentido para você.</p><form onSubmit={addWeight}><label htmlFor="weight">Seu peso de hoje (kg)</label><input id="weight" inputMode="decimal" placeholder="Ex.: 72,5" value={weight} onChange={e=>setWeight(e.target.value)} autoFocus/><button className="submit-btn" type="submit">Salvar registro <ArrowRight size={16}/></button></form><small className="privacy-note">Seus registros ficam salvos neste dispositivo, neste navegador.</small></div></div>}
     {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
   </div>;
