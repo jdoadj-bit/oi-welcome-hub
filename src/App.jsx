@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Waves, X } from 'lucide-react';
 
 const initialHabits = [
@@ -10,9 +10,26 @@ const initialHabits = [
 const week = [{d:'SEG',v:35},{d:'TER',v:62},{d:'QUA',v:48},{d:'QUI',v:82},{d:'SEX',v:56},{d:'SÁB',v:94},{d:'DOM',v:22}];
 
 export default function App() {
-  const [habits,setHabits] = useState(initialHabits);
+  const [habits,setHabits] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('murcheifit-habits') || 'null');
+      if (!Array.isArray(saved)) return initialHabits;
+      return initialHabits.map(h => ({ ...h, done: saved.find(item => item.id === h.id)?.done ?? h.done }));
+    } catch { return initialHabits; }
+  });
   const [weight,setWeight] = useState('');
-  const [entries,setEntries] = useState([]);
+  const [entries,setEntries] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('murcheifit-weight-entries') || '[]');
+      return Array.isArray(saved) ? saved.filter(item => Number.isFinite(item.value) && typeof item.date === 'string') : [];
+    } catch { return []; }
+  });
+  useEffect(() => {
+    localStorage.setItem('murcheifit-habits', JSON.stringify(habits.map(({id,done}) => ({id,done}))));
+  }, [habits]);
+  useEffect(() => {
+    localStorage.setItem('murcheifit-weight-entries', JSON.stringify(entries));
+  }, [entries]);
   const [showWeight,setShowWeight] = useState(false);
   const [activeTab,setActiveTab] = useState('Início');
   const [toast,setToast] = useState('');
@@ -48,7 +65,7 @@ export default function App() {
       <footer className="footer"><span>© 2026 MurcheiFit</span><span>Feito com cuidado, para sua jornada. <Heart size={13} fill="currentColor"/></span><span>Seu ritmo é o ritmo certo.</span></footer>
     </main>
     <nav className="mobile-nav">{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'selected':''} onClick={()=>setActiveTab(label)}><Icon size={20}/><span>{label}</span></button>)}</nav>
-    {showWeight&&<div className="modal-backdrop" onClick={()=>setShowWeight(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowWeight(false)}><X size={19}/></button><span className="eyebrow"><Scale size={14}/> REGISTRO PESSOAL</span><h2>Um novo passo na sua jornada.</h2><p>O peso é só um dado entre tantos. Registre se fizer sentido para você.</p><form onSubmit={addWeight}><label htmlFor="weight">Seu peso de hoje (kg)</label><input id="weight" inputMode="decimal" placeholder="Ex.: 72,5" value={weight} onChange={e=>setWeight(e.target.value)} autoFocus/><button className="submit-btn" type="submit">Salvar registro <ArrowRight size={16}/></button></form><small className="privacy-note">Seus registros ficam nesta sessão do navegador.</small></div></div>}
+    {showWeight&&<div className="modal-backdrop" onClick={()=>setShowWeight(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowWeight(false)}><X size={19}/></button><span className="eyebrow"><Scale size={14}/> REGISTRO PESSOAL</span><h2>Um novo passo na sua jornada.</h2><p>O peso é só um dado entre tantos. Registre se fizer sentido para você.</p><form onSubmit={addWeight}><label htmlFor="weight">Seu peso de hoje (kg)</label><input id="weight" inputMode="decimal" placeholder="Ex.: 72,5" value={weight} onChange={e=>setWeight(e.target.value)} autoFocus/><button className="submit-btn" type="submit">Salvar registro <ArrowRight size={16}/></button></form><small className="privacy-note">Seus registros ficam salvos neste dispositivo, neste navegador.</small></div></div>}
     {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
   </div>;
 }
