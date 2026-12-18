@@ -263,3 +263,27 @@
 .workout-choice.selected{border-color:var(--purple);background:color-mix(in srgb,var(--purple) 12%,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--purple) 12%,transparent)}
 .workout-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.workout-choice-grid{grid-template-columns:1fr}.workout-choice{padding:12px}.workout-filter-grid{grid-template-columns:1fr}}
+
+
+/* Planejador semanal de treinos */
+.workout-planner{margin-top:18px}
+.planner-intro{font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 14px}
+.planner-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.planner-day{position:relative;display:grid;gap:5px;justify-items:center;padding:10px 3px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--muted)}
+.planner-day strong{font-size:9px}.planner-day span{font-size:10px;font-weight:700;color:var(--white)}
+.planner-day i{height:5px;font-size:16px;line-height:4px;color:var(--orange);font-style:normal}
+.planner-day.selected{border-color:var(--purple);background:color-mix(in srgb,var(--purple) 14%,var(--surface));color:var(--purple)}
+.planner-day.today:after{content:'HOJE';position:absolute;top:-7px;right:3px;padding:2px 4px;border-radius:4px;background:var(--orange);color:#160d18;font-size:7px;font-weight:800}
+.planner-add{margin-top:13px;min-height:38px}
+.planner-list{display:grid;gap:8px;margin-top:14px}
+.planner-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+.planner-item.completed{opacity:.65}
+.planner-item>div{display:grid;gap:4px;flex:1;min-width:0}
+.planner-item strong{font-size:10px;color:var(--white)}
+.planner-item small{font-size:9px;color:var(--muted);text-transform:capitalize}
+.planner-item.completed strong{text-decoration:line-through}
+.planner-check,.planner-remove{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--purple)}
+.planner-check span{width:9px;height:9px;border:1px solid var(--muted);border-radius:3px}
+.planner-remove{color:var(--muted)}
+.planner-empty{display:flex;align-items:center;gap:10px;padding:15px;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:480px){.planner-days{gap:4px}.planner-day{padding:9px 1px}.planner-day strong{font-size:8px}.planner-day span{font-size:9px}.planner-day.today:after{font-size:6px;right:1px}}
