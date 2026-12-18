@@ -69,9 +69,10 @@ const mealSuggestions = [
 
 const subscriptionPlans = [
   {id:'free',name:'Gratuito',price:'R$ 0',tag:'Para começar',description:'O essencial para criar constância sem pagar.',features:['Hábitos diários e acompanhamento básico','Biblioteca de treinos por nível','Sugestões de refeições e diário de calorias','Registro de peso no dispositivo','Acesso às funções essenciais'],highlight:false},
-  {id:'pro',name:'Pro',price:'Preço em breve',tag:'Mais completo',description:'Mais organização e personalização para sua rotina.',features:['Tudo do Gratuito','Planejador semanal de refeições e treinos','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios semanais de evolução','Histórico e comparativos avançados'],highlight:true},
+  {id:'basic',name:'Básico',price:'Preço em breve',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Agenda semanal de treinos','Histórico de treinos concluídos','Resumo semanal de hábitos e atividades','Mais opções de organização da rotina'],highlight:true},
+  {id:'pro',name:'Pro',price:'Preço em breve',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Planejador semanal de refeições','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios detalhados de evolução','Histórico e comparativos avançados'],highlight:false},
   {id:'ultra',name:'Ultra',price:'Preço em breve',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
-];
+];;
 
 const todayKey = () => {
   const d = new Date();
@@ -306,7 +307,7 @@ export default function App() {
           <div className="plan-divider"/>
           <strong className="plan-includes">O que está incluído</strong>
           <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/><span>{feature}</span></li>)}</ul>
-          <button className={plan.id==='free'?'plan-cta current':'plan-cta'} onClick={()=>plan.id==='free'?notify('Você já pode aproveitar o plano Gratuito!'):notify('A assinatura '+plan.name+' estará disponível assim que o pagamento for integrado.')}>{plan.id==='free'?'Plano atual':'Quero conhecer o '+plan.name}</button>
+          <button className={plan.id==='free'?'plan-cta current':'plan-cta'} onClick={()=>plan.id==='free'?notify('Você já pode aproveitar o plano Gratuito!'):notify('O plano '+plan.name+' será liberado assim que os pagamentos forem integrados.')}>{plan.id==='free'?'Plano atual':'Quero conhecer o '+plan.name}</button>
         </article>)}</div>
         <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores e cobrança mensal/anual serão definidos antes da abertura das assinaturas.</p></div>
       </section> : activeTab==='Aparência' ? <section className="subpage appearance-page">
