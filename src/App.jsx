@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Waves, X } from 'lucide-react';
+import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Waves, X } from 'lucide-react';
 
 const initialHabits = [
   { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: true, tag: '8 copos' },
@@ -8,6 +8,37 @@ const initialHabits = [
   { id: 4, title: 'Ter um momento seu', detail: 'Pausa também é progresso', icon: Heart, done: true, tag: '10 min' },
 ];
 const week = [{d:'SEG',v:35},{d:'TER',v:62},{d:'QUA',v:48},{d:'QUI',v:82},{d:'SEX',v:56},{d:'SÁB',v:94},{d:'DOM',v:22}];
+
+const workoutTypes = [
+  { id: 'full', label: 'Corpo inteiro', description: 'Treino equilibrado para o corpo todo.' },
+  { id: 'upper', label: 'Membros superiores', description: 'Peito, costas, ombros e braços.' },
+  { id: 'lower', label: 'Pernas e glúteos', description: 'Foco em pernas, glúteos e estabilidade.' },
+  { id: 'conditioning', label: 'Condicionamento', description: 'Circuito de baixo impacto e resistência.' },
+];
+const workoutLevels = ['Iniciante', 'Intermediário', 'Avançado'];
+const workoutLibrary = {
+  full: {
+    Iniciante: [['Agachamento livre','2 x 10','60–90 s'],['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Elevação pélvica','2 x 12','60 s'],['Prancha apoiada','2 x 20 s','45–60 s']],
+    Intermediário: [['Agachamento goblet','3 x 10','60–90 s'],['Supino com halteres','3 x 10','60–90 s'],['Remada baixa','3 x 10','60–90 s'],['Levantamento terra romeno leve','3 x 10','90 s'],['Prancha','3 x 30 s','45–60 s']],
+    Avançado: [['Agachamento livre','4 x 6–8','90–120 s'],['Supino reto','4 x 6–8','90–120 s'],['Remada curvada','4 x 8','90 s'],['Levantamento terra romeno','3 x 8','90–120 s'],['Prancha com toque no ombro','3 x 40 s','60 s']],
+  },
+  upper: {
+    Iniciante: [['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Desenvolvimento máquina','2 x 10','60 s'],['Rosca com halteres','2 x 12','45–60 s'],['Tríceps na polia','2 x 12','45–60 s']],
+    Intermediário: [['Supino com halteres','3 x 10','60–90 s'],['Remada baixa','3 x 10','60–90 s'],['Desenvolvimento sentado','3 x 10','60 s'],['Rosca direta','3 x 10','45–60 s'],['Tríceps corda','3 x 12','45–60 s']],
+    Avançado: [['Supino reto','4 x 6–8','90–120 s'],['Barra assistida ou puxada','4 x 8','90 s'],['Desenvolvimento com halteres','3 x 8','90 s'],['Rosca direta','3 x 8–10','60 s'],['Tríceps testa','3 x 10','60 s']],
+  },
+  lower: {
+    Iniciante: [['Leg press leve','2 x 12','60–90 s'],['Cadeira extensora','2 x 12','60 s'],['Mesa flexora','2 x 12','60 s'],['Elevação pélvica','2 x 12','60 s'],['Panturrilha sentada','2 x 15','45–60 s']],
+    Intermediário: [['Agachamento goblet','3 x 10','90 s'],['Leg press','3 x 10','90 s'],['Mesa flexora','3 x 12','60 s'],['Elevação pélvica','3 x 10','90 s'],['Panturrilha em pé','3 x 15','45–60 s']],
+    Avançado: [['Agachamento livre','4 x 6–8','120 s'],['Afundo com halteres','3 x 10 por perna','90 s'],['Levantamento terra romeno','3 x 8','90–120 s'],['Elevação pélvica','4 x 8','90 s'],['Panturrilha em pé','4 x 12','60 s']],
+  },
+  conditioning: {
+    Iniciante: [['Bicicleta ergométrica','8 min leve','—'],['Caminhada na esteira','8 min confortável','—'],['Remo leve','3 min','60 s'],['Marcha estacionária','2 x 30 s','45 s']],
+    Intermediário: [['Bicicleta ergométrica','5 x 1 min moderado','1 min leve'],['Esteira inclinada','8 min confortável','—'],['Remo ergométrico','4 x 1 min','1 min leve'],['Step baixo','3 x 45 s','45 s']],
+    Avançado: [['Bicicleta ergométrica','6 x 1 min intenso controlado','1 min leve'],['Remo ergométrico','5 x 1 min','1 min leve'],['Esteira','10 min ritmo sustentado','—'],['Circuito de step','4 x 60 s','60 s']],
+  },
+};
+
 
 export default function App() {
   const [habits,setHabits] = useState(() => {
@@ -39,6 +70,8 @@ export default function App() {
   }, [entries]);
   const [showWeight,setShowWeight] = useState(false);
   const [activeTab,setActiveTab] = useState('Início');
+  const [workoutType,setWorkoutType] = useState('full');
+  const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
   const [toast,setToast] = useState('');
   const completed = habits.filter(h=>h.done).length;
   const progress = Math.round(completed/habits.length*100);
@@ -57,7 +90,7 @@ export default function App() {
     notify('Seu novo hábito foi adicionado!');
   };
   const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Progresso',icon:TrendingDown}];
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Progresso',icon:TrendingDown}];
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -79,7 +112,26 @@ export default function App() {
         </section>
         <section className="lower-grid"><div className="panel habits-panel"><div className="panel-heading"><div><span className="eyebrow">PASSO A PASSO</span><h3>Seus hábitos de hoje</h3></div><button className="round-arrow" onClick={()=>setActiveTab('Hábitos')}><ArrowRight size={17}/></button></div><div className="habit-list">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="all-habits" onClick={()=>setActiveTab('Hábitos')}>Ver todos os hábitos <ArrowRight size={15}/></button></div>
         <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{week.map((day,i)=><div className="day-column" key={day.d}><div className="bar-wrap"><div className={'bar '+(i===5?'bar-highlight':'')} style={{height:day.v+'%'}}>{i===5&&<span>+</span>}</div></div><small>{day.d}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p><strong>Seu ritmo está valendo!</strong><br/>Cada movimento é uma conquista.</p></div></div></section>
-      </> : activeTab==='Hábitos' ? <section className="subpage"><div className="eyebrow"><Target size={15}/> CONSTRUA SUA ROTINA</div><h1>Pequenos hábitos,<br/><span>grandes conquistas.</span></h1><p className="sub-intro">Marque cada hábito conforme for concluindo. Sem cobrança, no seu tempo.</p><div className="habit-progress"><div><b>{completed} de {habits.length}</b><span>hábitos concluídos hoje</span></div><strong>{progress}%</strong></div><div className="panel full-habits">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="add-habit" onClick={addCustomHabit}><Plus size={17}/> Criar hábito personalizado</button></section> : <section className="subpage"><div className="eyebrow"><TrendingDown size={15}/> SUA EVOLUÇÃO</div><h1>Olhe o quanto você <span>já caminhou.</span></h1><p className="sub-intro">Acompanhe seus registros e valorize cada avanço, por menor que pareça.</p><div className="stats-grid progress-cards"><article className="stat-card"><div className="stat-top"><span>Último registro</span><Scale size={18}/></div><div className="stat-value">{latestWeight?latestWeight.toLocaleString('pt-BR'):'—'} <small>kg</small></div><button className="inline-action" onClick={()=>setShowWeight(true)}>Registrar peso <Plus size={13}/></button></article><article className="stat-card"><div className="stat-top"><span>Hábitos de hoje</span><Check size={18}/></div><div className="stat-value">{progress}<small>%</small></div><div className="stat-foot">Consistência acima de tudo</div></article></div><div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Histórico de peso</h3></div><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Novo registro</button></div>{entries.length?entries.slice().reverse().map((e,i)=><div className="history-row" key={i}><span className="history-dot"/><span>{e.date}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<div className="empty-state"><span className="empty-icon"><Scale size={23}/></span><strong>Sua história começa aqui.</strong><p>Adicione seu primeiro registro para acompanhar sua evolução.</p><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Registrar peso</button></div>}</div></section>}
+      </> : activeTab==='Treinos' ? <section className="subpage workout-page">
+        <div className="eyebrow"><Dumbbell size={15}/> TREINE NO SEU RITMO</div>
+        <h1>Seu próximo treino <span>começa aqui.</span></h1>
+        <p className="sub-intro">Escolha o tipo de treino e seu nível. Use as sugestões como ponto de partida e ajuste cargas e movimentos com orientação profissional.</p>
+        <div className="workout-filters">
+          <div><label htmlFor="workout-type">Tipo de treino</label><select id="workout-type" value={workoutType} onChange={e=>setWorkoutType(e.target.value)}>{workoutTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></div>
+          <div><label htmlFor="workout-level">Nível de dificuldade</label><select id="workout-level" value={workoutLevel} onChange={e=>setWorkoutLevel(e.target.value)}>{workoutLevels.map(level=><option key={level}>{level}</option>)}</select></div>
+        </div>
+        <div className="workout-intro panel">
+          <span className="workout-symbol"><Dumbbell size={22}/></span>
+          <div><span className="eyebrow">{workoutLevel.toUpperCase()}</span><h3>{workoutTypes.find(type=>type.id===workoutType).label}</h3><p>{workoutTypes.find(type=>type.id===workoutType).description}</p></div>
+          <span className={'level-pill '+workoutLevel.toLowerCase()}>{workoutLevel}</span>
+        </div>
+        <div className="panel workout-list">
+          <div className="panel-heading"><div><span className="eyebrow">SÉRIE SUGERIDA</span><h3>Exercícios do treino</h3></div><span className="week-badge">{workoutLibrary[workoutType][workoutLevel].length} exercícios</span></div>
+          {workoutLibrary[workoutType][workoutLevel].map(([name,sets,rest],index)=><div className="exercise-row" key={name}><span className="exercise-number">{String(index+1).padStart(2,'0')}</span><div className="exercise-name"><strong>{name}</strong><small>{sets}</small></div><span className="exercise-rest">Descanso<strong>{rest}</strong></span></div>)}
+          <div className="workout-note"><Sparkles size={16}/><p><strong>Dica:</strong> faça alguns minutos de aquecimento, priorize a técnica e descanse quando precisar. Interrompa se sentir dor, tontura ou mal-estar.</p></div>
+        </div>
+        <p className="workout-disclaimer">Os níveis são referências gerais, não uma avaliação física. Se você está começando, tem lesões, condições de saúde ou dúvidas sobre a execução, peça orientação a um profissional de educação física antes de realizar os exercícios.</p>
+      </section> : activeTab==='Hábitos' ? <section className="subpage"><div className="eyebrow"><Target size={15}/> CONSTRUA SUA ROTINA</div><h1>Pequenos hábitos,<br/><span>grandes conquistas.</span></h1><p className="sub-intro">Marque cada hábito conforme for concluindo. Sem cobrança, no seu tempo.</p><div className="habit-progress"><div><b>{completed} de {habits.length}</b><span>hábitos concluídos hoje</span></div><strong>{progress}%</strong></div><div className="panel full-habits">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="add-habit" onClick={addCustomHabit}><Plus size={17}/> Criar hábito personalizado</button></section> : <section className="subpage"><div className="eyebrow"><TrendingDown size={15}/> SUA EVOLUÇÃO</div><h1>Olhe o quanto você <span>já caminhou.</span></h1><p className="sub-intro">Acompanhe seus registros e valorize cada avanço, por menor que pareça.</p><div className="stats-grid progress-cards"><article className="stat-card"><div className="stat-top"><span>Último registro</span><Scale size={18}/></div><div className="stat-value">{latestWeight?latestWeight.toLocaleString('pt-BR'):'—'} <small>kg</small></div><button className="inline-action" onClick={()=>setShowWeight(true)}>Registrar peso <Plus size={13}/></button></article><article className="stat-card"><div className="stat-top"><span>Hábitos de hoje</span><Check size={18}/></div><div className="stat-value">{progress}<small>%</small></div><div className="stat-foot">Consistência acima de tudo</div></article></div><div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Histórico de peso</h3></div><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Novo registro</button></div>{entries.length?entries.slice().reverse().map((e,i)=><div className="history-row" key={i}><span className="history-dot"/><span>{e.date}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<div className="empty-state"><span className="empty-icon"><Scale size={23}/></span><strong>Sua história começa aqui.</strong><p>Adicione seu primeiro registro para acompanhar sua evolução.</p><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Registrar peso</button></div>}</div></section>}
       <footer className="footer"><span>© 2026 MurcheiFit</span><span>Feito com cuidado, para sua jornada. <Heart size={13} fill="currentColor"/></span><span>Seu ritmo é o ritmo certo.</span></footer>
     </main>
     <nav className="mobile-nav">{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'selected':''} onClick={()=>setActiveTab(label)}><Icon size={20}/><span>{label}</span></button>)}</nav>
