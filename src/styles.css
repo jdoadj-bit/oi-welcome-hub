@@ -414,3 +414,18 @@
 .meal-plan-item button{width:29px;height:29px;flex:0 0 29px;border:1px solid #493653;border-radius:8px;background:#24192e;color:#d3a0f5;display:grid;place-items:center}
 .meal-plan-item button:last-child{color:#ff9a76}
 @media(max-width:760px){.meal-planner-form{grid-template-columns:1fr}.meal-planner-form button{justify-content:center}.meal-macros{gap:3px;padding:9px 4px}.meal-macros span{font-size:7px}.meal-macros b{font-size:10px}}
+
+
+/* Guia visual individual dos exercícios */
+.exercise-illustration{height:auto;min-height:190px;margin:8px 0 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,color-mix(in srgb,var(--purple) 13%,var(--surface)),var(--surface2));}
+.exercise-illustration-heading{display:flex;flex-direction:column;gap:4px;margin:0 2px 8px}
+.exercise-illustration-heading span{font-size:8px;letter-spacing:1.3px;font-weight:800;color:var(--orange)}
+.exercise-illustration-heading strong{font-size:12px;color:var(--white)}
+.exercise-illustration svg{display:block;width:100%;height:auto;max-height:210px}
+.exercise-illustration-labels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:3px 4px 7px}
+.exercise-illustration-labels span{font-size:8px;font-weight:800;letter-spacing:.5px;color:var(--purple);text-align:center}
+.exercise-illustration>small{display:block;margin:0 3px;color:var(--muted);font-size:8px;line-height:1.5;text-align:center}
+.exercise-guide-copy{margin-left:38px;gap:9px}
+.exercise-guide-copy p{font-size:10px;line-height:1.7}
+.exercise-guide-copy a{white-space:normal}
+@media(max-width:480px){.exercise-illustration{padding:8px;min-height:0}.exercise-illustration-heading strong{font-size:11px}.exercise-illustration-labels span{font-size:7px}.exercise-guide-copy{margin-left:0}}
