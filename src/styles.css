@@ -425,6 +425,13 @@
 .exercise-illustration-labels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:3px 4px 7px}
 .exercise-illustration-labels span{font-size:8px;font-weight:800;letter-spacing:.5px;color:var(--purple);text-align:center}
 .exercise-illustration>small{display:block;margin:0 3px;color:var(--muted);font-size:8px;line-height:1.5;text-align:center}
+.exercise-sequence{min-height:0}
+.exercise-sequence-frames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
+.exercise-sequence-frames figure{min-width:0;margin:0;padding:7px;border:1px solid var(--line);border-radius:10px;background:#17131e}
+.exercise-sequence-frames img{display:block;width:100%;height:clamp(130px,22vw,220px);object-fit:contain;border-radius:6px}
+.exercise-sequence-frames figcaption{margin-top:6px;text-align:center;color:var(--purple);font-size:8px;font-weight:800;letter-spacing:.45px}
+.exercise-sequence>small{margin-top:9px;text-align:left;font-size:8px}
+@media(max-width:480px){.exercise-illustration{padding:8px;min-height:0}.exercise-illustration-heading strong{font-size:11px}.exercise-illustration-labels span{font-size:7px}.exercise-guide-copy{margin-left:0}.exercise-sequence-frames{gap:6px}.exercise-sequence-frames figure{padding:4px}.exercise-sequence-frames img{height:150px}.exercise-sequence-frames figcaption{font-size:7px}}
 .exercise-guide-copy{margin-left:38px;gap:9px}
 .exercise-guide-copy p{font-size:10px;line-height:1.7}
 .exercise-guide-copy a{white-space:normal}
