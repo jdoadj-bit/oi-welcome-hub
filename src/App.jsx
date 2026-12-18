@@ -734,6 +734,7 @@ const exerciseImageIds = {
   "Supino inclinado com halteres pesado": "incline-dumbbell-press",
   "Supino fechado": "close-grip-bench-press",
   "Supino fechado com barra": "close-grip-bench-press",
+  "Supino com pegada fechada": "close-grip-bench-press",
   "Supino máquina": "chest-press-machine",
   "Supino inclinado máquina": "smith-machine-incline-press",
   "Supino máquina ou halteres": "chest-press-machine",
@@ -808,6 +809,7 @@ const exerciseImageIds = {
   "Elevação lateral no cabo": "cable-lateral-raise",
   "Elevação lateral no cabo unilateral": "cable-lateral-raise",
   "Face pull": "face-pulls",
+  "Face pull com rotação externa": "face-pulls",
   "Face pull leve": "face-pulls",
   "Face pull pesado controlado": "face-pulls",
   "Face pull com pausa": "face-pulls",
@@ -1189,6 +1191,8 @@ export default function App() {
 
   const exerciseGuide = name => {
     const n=name.toLowerCase();
+    if(/face pull com rotação externa/.test(n)) return {steps:'1. Ajuste a polia na altura do rosto e prenda uma corda; fique de frente para o aparelho com base estável. 2. Segure as pontas da corda com pegada neutra e braços estendidos, mantendo os ombros baixos. 3. Puxe a corda em direção ao rosto, separando as mãos; ao final, gire os antebraços para que as mãos fiquem ao lado da cabeça, sem forçar os ombros. 4. Retorne lentamente, desfazendo a rotação e mantendo o tronco imóvel.',muscles:'Deltoide posterior, trapézio médio e inferior, romboides e músculos rotadores externos do ombro.',breathing:'Expire ao puxar e realizar a rotação; inspire ao retornar.',avoid:'Encolher os ombros, arquear a lombar, projetar a cabeça, usar impulso ou forçar a rotação externa.'};
+    if(/supino com pegada fechada/.test(n)) return {steps:'1. Deite no banco com os pés firmes no chão e escápulas estáveis. 2. Segure a barra com pegada um pouco mais estreita que a largura dos ombros, sem encostar as mãos; mantenha os punhos alinhados. 3. Desça a barra de forma controlada em direção à parte inferior do peito, mantendo os cotovelos próximos ao tronco. 4. Empurre a barra para cima sem perder o alinhamento nem travar os cotovelos com força.',muscles:'Tríceps braquial, peitoral maior e deltoide anterior.',breathing:'Inspire ao descer a barra e expire ao empurrar.',avoid:'Usar pegada excessivamente estreita, dobrar os punhos, abrir demais os cotovelos ou quicar a barra no peito.'};
     if(/tríceps testa com barra w|tríceps testa barra w/.test(n)) return {steps:'1. Deite no banco com os pés apoiados e segure a barra W acima do peito, com punhos alinhados. 2. Mantenha os braços superiores estáveis e flexione os cotovelos, levando a barra de forma controlada em direção à testa ou ligeiramente atrás dela, conforme sua mobilidade. 3. Estenda os cotovelos para retornar à posição inicial sem movimentar excessivamente os ombros. 4. Controle a descida e não force a articulação.',muscles:'Tríceps braquial, com participação das três porções.',breathing:'Inspire ao flexionar os cotovelos e expire ao estendê-los.',avoid:'Abrir excessivamente os cotovelos, movimentar os braços superiores, deixar os punhos dobrarem ou usar carga que comprometa o controle.'};
     if(/puxada unilateral na polia/.test(n)) return {steps:'1. Ajuste a polia na posição alta e escolha uma alça individual; sente-se ou ajoelhe-se de forma estável, mantendo o tronco firme. 2. Comece com o braço elevado e o ombro controlado, sem deixar o tronco girar. 3. Puxe o cotovelo para baixo em direção à lateral do tronco ou ao quadril, sem inclinar o corpo para ganhar impulso. 4. Retorne devagar até estender o braço de forma confortável e repita antes de trocar o lado.',muscles:'Grande dorsal, redondo maior e bíceps; core atua na estabilização do tronco.',breathing:'Expire ao puxar a alça para baixo e inspire ao retornar.',avoid:'Girar ou inclinar o tronco, encolher o ombro, puxar com tranco ou forçar a amplitude do ombro.'};
     if(/supino declinado com halteres/.test(n)) return {steps:'1. Ajuste o banco declinado e prenda os pés nos apoios; mantenha cabeça e costas apoiadas. 2. Segure os halteres acima da região inferior do peito, com punhos alinhados. 3. Desça os halteres de forma controlada até uma amplitude confortável, mantendo os cotovelos levemente abaixo da linha dos ombros. 4. Empurre de volta sem bater os halteres nem travar os cotovelos.',muscles:'Peitoral maior (ênfase na região esternal/inferior), tríceps e deltoide anterior.',breathing:'Inspire ao descer os halteres e expire ao empurrar.',avoid:'Deixar os halteres se afastarem demais, dobrar os punhos, abrir excessivamente os cotovelos ou perder o apoio dos pés.'};
