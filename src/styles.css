@@ -230,3 +230,26 @@
 :root[data-theme="day"] .calorie-breakdown-row strong{color:#30243a}
 :root[data-theme="aurora"] .calorie-breakdown-row{background:#10272c;border-color:#245058}
 :root[data-theme="aurora"] .calorie-breakdown-row strong{color:#eafffb}
+
+
+/* Perfil alimentar e gramagens das refeições */
+.nutrition-profile{margin:0 0 14px}
+.profile-intro{font-size:10px;line-height:1.6;color:var(--muted);margin:0 0 12px}
+.nutrition-profile-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+.nutrition-profile-form>div{display:grid;gap:6px}
+.nutrition-profile-form label{font-size:10px;font-weight:700;color:var(--muted)}
+.nutrition-profile-form input,.nutrition-profile-form select{width:100%;min-width:0;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--white);font:600 11px 'DM Sans'}
+.profile-goal{grid-column:span 2}
+.profile-save{min-height:40px}
+.profile-saved-note{font-size:10px;color:var(--purple);line-height:1.6;margin:12px 0 0}
+.meal-ingredients{display:grid;gap:6px;margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface2)}
+.meal-ingredients>strong{font-size:9px;color:var(--purple);margin-bottom:2px}
+.meal-ingredients>div{display:flex;justify-content:space-between;gap:8px;font-size:9px;color:var(--muted)}
+.meal-ingredients b{color:var(--white);white-space:nowrap}
+:root[data-theme="day"] .nutrition-profile-form input,:root[data-theme="day"] .nutrition-profile-form select{background:#faf8fc;color:#292333;border-color:#d9cde2}
+:root[data-theme="day"] .meal-ingredients{background:#faf8fc}
+:root[data-theme="day"] .meal-ingredients b{color:#30243a}
+:root[data-theme="aurora"] .nutrition-profile-form input,:root[data-theme="aurora"] .nutrition-profile-form select{background:#091c20;color:#eafffb;border-color:#2d6262}
+:root[data-theme="aurora"] .meal-ingredients{background:#10272c;border-color:#245058}
+:root[data-theme="aurora"] .meal-ingredients b{color:#eafffb}
+@media(max-width:760px){.nutrition-profile-form{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-goal{grid-column:span 1}.profile-save{grid-column:span 2}.meal-ingredients{padding:9px}}
