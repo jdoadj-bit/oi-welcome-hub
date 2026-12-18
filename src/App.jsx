@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Apple, Palette, Sun, Moon, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
+import { Activity, Apple, Bike, Palette, Sun, Moon, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 
 const initialHabits = [
   { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: true, tag: '8 copos' },
@@ -106,6 +106,24 @@ export default function App() {
   const [mealCategory,setMealCategory] = useState('Todas');
   const [foodLog,setFoodLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-food-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
   const [toast,setToast] = useState('');
+  const [stepGoal,setStepGoal] = useState(() => Number(localStorage.getItem('murcheifit-step-goal')) || 7000);
+  const [stepInput,setStepInput] = useState('');
+  const [stepEntries,setStepEntries] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-step-entries')||'[]'); return Array.isArray(saved)?saved.filter(x=>x.date&&Number.isFinite(x.steps)&&x.steps>0):[]; } catch { return []; } });
+  const [activityLog,setActivityLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-activity-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
+  const [activityType,setActivityType] = useState('Caminhada');
+  const [activityMinutes,setActivityMinutes] = useState('30');
+  const [activityDistance,setActivityDistance] = useState('');
+  const [activityNote,setActivityNote] = useState('');
+  const todaySteps = stepEntries.filter(x=>x.date===todayKey()).reduce((sum,x)=>sum+x.steps,0);
+  const todayActivities = activityLog.filter(x=>x.date===todayKey());
+  const todayActiveMinutes = todayActivities.reduce((sum,x)=>sum+(Number(x.minutes)||0),0);
+  const todayDistance = todayActivities.reduce((sum,x)=>sum+(Number(x.distance)||0),0);
+  useEffect(()=>localStorage.setItem('murcheifit-step-entries',JSON.stringify(stepEntries)),[stepEntries]);
+  useEffect(()=>localStorage.setItem('murcheifit-activity-log',JSON.stringify(activityLog)),[activityLog]);
+  useEffect(()=>localStorage.setItem('murcheifit-step-goal',String(stepGoal)),[stepGoal]);
+  const addSteps = e => { e.preventDefault(); const n=Math.floor(Number(stepInput)); if(!Number.isFinite(n)||n<1||n>100000){notify('Informe uma quantidade válida de passos.');return;} setStepEntries(old=>[...old,{id:Date.now(),date:todayKey(),steps:n}]); setStepInput(''); notify(n.toLocaleString('pt-BR')+' passos registrados!'); };
+  const addActivity = e => { e.preventDefault(); const minutes=Number(activityMinutes); const distance=activityDistance===''?0:Number(activityDistance.replace(',','.')); if(!Number.isFinite(minutes)||minutes<1||minutes>1440||!Number.isFinite(distance)||distance<0||distance>500){notify('Confira a duração e a distância informadas.');return;} setActivityLog(old=>[{id:Date.now(),type:activityType,minutes,distance,date:todayKey(),note:activityNote.trim().slice(0,80)},...old]); setActivityDistance(''); setActivityNote(''); notify('Atividade registrada. Mandou bem!'); };
+  const removeActivity = id => setActivityLog(old=>old.filter(x=>x.id!==id));
   const completed = habits.filter(h=>h.done).length;
   const progress = Math.round(completed/habits.length*100);
   const latestWeight = entries.length ? entries[entries.length-1].value : null;
@@ -127,7 +145,7 @@ export default function App() {
     notify('Seu novo hábito foi adicionado!');
   };
   const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Aparência',icon:Palette},{label:'Progresso',icon:TrendingDown}];
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Aparência',icon:Palette},{label:'Progresso',icon:TrendingDown}];
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -149,7 +167,42 @@ export default function App() {
         </section>
         <section className="lower-grid"><div className="panel habits-panel"><div className="panel-heading"><div><span className="eyebrow">PASSO A PASSO</span><h3>Seus hábitos de hoje</h3></div><button className="round-arrow" onClick={()=>setActiveTab('Hábitos')}><ArrowRight size={17}/></button></div><div className="habit-list">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="all-habits" onClick={()=>setActiveTab('Hábitos')}>Ver todos os hábitos <ArrowRight size={15}/></button></div>
         <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{week.map((day,i)=><div className="day-column" key={day.d}><div className="bar-wrap"><div className={'bar '+(i===5?'bar-highlight':'')} style={{height:day.v+'%'}}>{i===5&&<span>+</span>}</div></div><small>{day.d}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p><strong>Seu ritmo está valendo!</strong><br/>Cada movimento é uma conquista.</p></div></div></section>
-      </> : activeTab==='Alimentação' ? <section className="subpage nutrition-page">
+      </> : activeTab==='Atividades' ? <section className="subpage activity-page">
+        <div className="eyebrow"><Footprints size={15}/> MOVIMENTO NO SEU RITMO</div>
+        <h1>Cada passo <span>conta.</span></h1>
+        <p className="sub-intro">Registre seus passos, caminhadas e pedaladas. Acompanhe o que você fez hoje e celebre a constância.</p>
+        <div className="activity-stats">
+          <article className="stat-card step-card"><div className="stat-top"><span>Passos de hoje</span><span className="stat-icon mint"><Footprints size={18}/></span></div><div className="stat-value">{todaySteps.toLocaleString('pt-BR')} <small>passos</small></div><div className="progress-track"><span style={{width:Math.min(100,todaySteps/stepGoal*100)+'%'}}/></div><div className="stat-foot">{Math.round(todaySteps/stepGoal*100)}% da meta diária</div></article>
+          <article className="stat-card"><div className="stat-top"><span>Tempo em movimento</span><span className="stat-icon peach"><Clock3 size={18}/></span></div><div className="stat-value">{todayActiveMinutes} <small>min</small></div><div className="stat-foot">Atividades registradas hoje</div></article>
+          <article className="stat-card"><div className="stat-top"><span>Distância registrada</span><span className="stat-icon lilac"><Route size={18}/></span></div><div className="stat-value">{todayDistance.toLocaleString('pt-BR',{maximumFractionDigits:1})} <small>km</small></div><div className="stat-foot">Soma das atividades de hoje</div></article>
+        </div>
+        <div className="panel step-panel">
+          <div className="panel-heading"><div><span className="eyebrow">SUA META DIÁRIA</span><h3>Passos que viram conquista</h3></div><span className="week-badge"><Target size={14}/> Meta</span></div>
+          <label className="activity-label" htmlFor="step-goal">Meta de passos por dia</label>
+          <div className="step-goal-row"><input id="step-goal" type="number" min="500" max="50000" step="500" value={stepGoal} onChange={e=>setStepGoal(Math.max(500,Math.min(50000,Number(e.target.value)||500)))}/><span>passos</span></div>
+          <form className="step-entry-form" onSubmit={addSteps}><label className="activity-label" htmlFor="step-count">Adicionar passos feitos hoje</label><div className="activity-form-row"><input id="step-count" type="number" min="1" max="100000" placeholder="Ex.: 2500" value={stepInput} onChange={e=>setStepInput(e.target.value)} required/><button className="primary-small" type="submit"><Plus size={15}/> Registrar</button></div></form>
+          <p className="activity-hint">Você pode registrar os passos manualmente. A contagem automática depende de integração com sensores ou aplicativos de saúde, ainda não disponível.</p>
+        </div>
+        <div className="panel activity-form-panel">
+          <div className="panel-heading"><div><span className="eyebrow">CAMINHADA, BIKE OU OUTRO MOVIMENTO</span><h3>Registrar atividade</h3></div><span className="week-badge"><Activity size={14}/> Hoje</span></div>
+          <form onSubmit={addActivity}>
+            <div className="activity-type-grid">
+              <button type="button" className={activityType==='Caminhada'?'activity-type selected':'activity-type'} onClick={()=>setActivityType('Caminhada')}><Footprints size={19}/><strong>Caminhada</strong></button>
+              <button type="button" className={activityType==='Bicicleta'?'activity-type selected':'activity-type'} onClick={()=>setActivityType('Bicicleta')}><Bike size={19}/><strong>Bicicleta</strong></button>
+              <button type="button" className={activityType==='Corrida'?'activity-type selected':'activity-type'} onClick={()=>setActivityType('Corrida')}><Activity size={19}/><strong>Corrida</strong></button>
+              <button type="button" className={activityType==='Outro treino'?'activity-type selected':'activity-type'} onClick={()=>setActivityType('Outro treino')}><Dumbbell size={19}/><strong>Outro treino</strong></button>
+            </div>
+            <div className="activity-fields"><div><label className="activity-label" htmlFor="activity-minutes">Duração (minutos)</label><input id="activity-minutes" type="number" min="1" max="1440" value={activityMinutes} onChange={e=>setActivityMinutes(e.target.value)} required/></div><div><label className="activity-label" htmlFor="activity-distance">Distância (km, opcional)</label><input id="activity-distance" inputMode="decimal" placeholder="Ex.: 3,5" value={activityDistance} onChange={e=>setActivityDistance(e.target.value)}/></div></div>
+            <label className="activity-label" htmlFor="activity-note">Observação (opcional)</label><input id="activity-note" maxLength="80" placeholder="Como foi sua atividade?" value={activityNote} onChange={e=>setActivityNote(e.target.value)}/>
+            <button className="submit-btn activity-submit" type="submit"><Plus size={16}/> Salvar atividade</button>
+          </form>
+        </div>
+        <div className="panel activity-history"><div className="panel-heading"><div><span className="eyebrow">SEU HISTÓRICO</span><h3>Atividades registradas hoje</h3></div><span className="week-badge">{todayActivities.length} registros</span></div>
+          {todayActivities.length ? todayActivities.map(item=><div className="activity-history-row" key={item.id}><span className="activity-history-icon">{item.type==='Bicicleta'?<Bike size={18}/>:item.type==='Caminhada'?<Footprints size={18}/>:<Activity size={18}/>}</span><div><strong>{item.type}</strong><small>{item.minutes} min · {item.distance?item.distance.toLocaleString('pt-BR')+' km':'distância não informada'}{item.note?' · '+item.note:''}</small></div><button type="button" onClick={()=>removeActivity(item.id)} aria-label="Remover atividade"><Trash2 size={15}/></button></div>) : <div className="diary-empty"><Activity size={22}/><strong>Sua primeira atividade começa aqui.</strong><span>Registre uma caminhada ou pedalada para acompanhar sua evolução.</span></div>}
+          <p className="activity-hint">Os dados ficam salvos neste navegador. Distâncias e passos são informados manualmente; o app não rastreia GPS nem mede calorias automaticamente.</p>
+        </div>
+        <p className="workout-disclaimer">Comece de forma confortável, respeite seus limites e aumente o ritmo gradualmente. Interrompa a atividade se sentir dor, tontura ou mal-estar. Se tiver condições de saúde ou dúvidas sobre a prática, procure orientação profissional.</p>
+      </section> : activeTab==='Alimentação' ? <section className="subpage nutrition-page">
         <div className="eyebrow"><Utensils size={15}/> ALIMENTAÇÃO COM EQUILÍBRIO</div>
         <h1>Boas escolhas, <span>sem complicação.</span></h1>
         <p className="sub-intro">Explore ideias de refeições, veja estimativas de calorias por porção e registre o que comeu ao longo do dia.</p>
