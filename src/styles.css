@@ -15,3 +15,31 @@
 @media(max-width:1100px){.main-content{padding:0 28px}.sidebar{width:220px}.main-content{margin-left:220px}.lower-grid{grid-template-columns:1fr}.hero-copy{max-width:70%}.hero-art{width:35%}}
 @media(max-width:760px){.sidebar{display:none}.main-content{margin:0;padding:0 18px 76px}.topbar{height:62px}.today{font-size:0;gap:0}.today svg{width:18px;height:18px}.top-actions{gap:11px}.welcome-row{padding:29px 0 19px;align-items:flex-start}.welcome-row h1{font-size:27px;line-height:1.2}.welcome-row p{font-size:11px;max-width:310px;line-height:1.6}.date-pill{display:none}.hero-card{min-height:250px}.hero-copy{padding:24px 21px;max-width:100%;width:100%}.hero-copy h2{font-size:25px}.hero-copy p{max-width:65%;font-size:10px}.hero-art{width:42%;opacity:.75}.sun-shape{width:160px;height:160px;right:-25px;top:55px}.art-card{right:13px;bottom:17px;padding:10px 12px}.art-card strong{font-size:10px}.plant-one{right:5px;top:15px;font-size:50px}.plant-two{right:120px;font-size:35px}.section-heading{margin-top:25px}.section-heading h2{font-size:17px}.stats-grid{grid-template-columns:1fr 1fr;gap:9px}.stat-card{padding:14px;min-height:119px}.stat-card:first-child{grid-column:span 2}.stat-value{font-size:24px}.lower-grid{margin-top:11px;gap:11px}.panel{padding:16px}.footer{padding:22px 0;flex-wrap:wrap}.footer span:last-child{display:none}.subpage{padding:34px 0}.subpage h1{font-size:29px}.mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;height:66px;background:#100d17;border-top:1px solid #352840;z-index:10;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -10px 35px #0005}.mobile-nav button{border:0;background:transparent;color:#8e829b;display:grid;justify-items:center;align-content:center;gap:4px;font-size:9px;font-weight:600;min-width:75px}.mobile-nav button.selected{color:#d39aff}.toast{left:18px;right:18px;bottom:80px;justify-content:center}.history-panel{padding:15px}.week-chart{height:135px}}
 @media(max-width:390px){.main-content{padding-left:13px;padding-right:13px}.welcome-row h1{font-size:24px}.hero-copy h2{font-size:22px}.hero-copy p{max-width:72%}.hero-art{opacity:.55}.habit-tag{display:none}.top-actions{gap:8px}}
+
+/* Biblioteca de treinos */
+.workout-filters{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:22px 0 15px}
+.workout-filters>div{display:grid;gap:7px}
+.workout-filters label{font-size:10px;font-weight:700;color:#cbb8d8}
+.workout-filters select{height:45px;width:100%;padding:0 12px;border:1px solid #493653;border-radius:9px;background:#191320;color:#f3e8fb;font:600 12px 'DM Sans';outline:none}
+.workout-filters select:focus{border-color:#b56bea;box-shadow:0 0 0 3px #a855f722}
+.workout-intro{display:flex;align-items:center;gap:13px;background:linear-gradient(110deg,#321b48,#201529);border-color:#59366e;margin-bottom:14px}
+.workout-symbol{width:45px;height:45px;flex:0 0 45px;border-radius:13px;display:grid;place-items:center;background:#a855f72b;color:#d5a0ff}
+.workout-intro h3{font:800 16px Manrope;color:#fff0ff;margin:4px 0}
+.workout-intro p{font-size:10px;color:#a99ab4;margin:0}
+.level-pill{margin-left:auto;white-space:nowrap;border-radius:20px;padding:6px 9px;font-size:9px;font-weight:800;background:#a855f729;color:#d5a0ff}
+.level-pill.intermediário{background:#ff813824;color:#ffad78}
+.level-pill.avançado{background:#e04b5428;color:#ff9b9f}
+.workout-list{margin-bottom:14px}
+.exercise-row{display:flex;align-items:center;gap:12px;padding:14px 2px;border-bottom:1px solid #302638}
+.exercise-number{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#34223f;color:#d9a8ff;font:800 10px Manrope}
+.exercise-name{display:grid;gap:4px;flex:1}
+.exercise-name strong{font-size:11px;color:#eee2f5}
+.exercise-name small{font-size:10px;color:#ff9b60;font-weight:700}
+.exercise-rest{display:grid;gap:4px;text-align:right;color:#8f829a;font-size:8px}
+.exercise-rest strong{font-size:10px;color:#cbb6d9}
+.workout-note{display:flex;gap:9px;align-items:flex-start;margin-top:16px;padding:12px;border-radius:9px;background:#a855f718;color:#d4a0ff}
+.workout-note svg{flex:0 0 auto;margin-top:2px}
+.workout-note p{font-size:9px;line-height:1.6;color:#b9a9c5;margin:0}
+.workout-note strong{color:#f0dfff}
+.workout-disclaimer{font-size:9px;line-height:1.7;color:#877a90;margin-top:12px}
+@media(max-width:480px){.workout-filters{grid-template-columns:1fr}.workout-intro{align-items:flex-start;flex-wrap:wrap}.level-pill{margin-left:58px;margin-top:-8px}.exercise-row{gap:9px}.exercise-rest{min-width:62px}}
