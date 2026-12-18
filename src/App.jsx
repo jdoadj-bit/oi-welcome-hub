@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
+import { Activity, Apple, Palette, Sun, Moon, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 
 const initialHabits = [
   { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: true, tag: '8 copos' },
@@ -99,6 +99,8 @@ export default function App() {
   const [showWeight,setShowWeight] = useState(false);
   const [activeTab,setActiveTab] = useState('Início');
   const [billingCycle,setBillingCycle] = useState('Mensal');
+  const [theme,setTheme] = useState(() => localStorage.getItem('murcheifit-theme') || 'night');
+  useEffect(() => { document.documentElement.dataset.theme = theme; localStorage.setItem('murcheifit-theme',theme); }, [theme]);
   const [workoutType,setWorkoutType] = useState('full');
   const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
   const [mealCategory,setMealCategory] = useState('Todas');
@@ -125,7 +127,7 @@ export default function App() {
     notify('Seu novo hábito foi adicionado!');
   };
   const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Progresso',icon:TrendingDown}];
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Aparência',icon:Palette},{label:'Progresso',icon:TrendingDown}];
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -180,6 +182,22 @@ export default function App() {
           <button className={plan.id==='free'?'plan-cta current':'plan-cta'} onClick={()=>plan.id==='free'?notify('Você já pode aproveitar o plano Gratuito!'):notify('A assinatura '+plan.name+' estará disponível assim que o pagamento for integrado.')}>{plan.id==='free'?'Plano atual':'Quero conhecer o '+plan.name}</button>
         </article>)}</div>
         <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores e cobrança mensal/anual serão definidos antes da abertura das assinaturas.</p></div>
+      </section> : activeTab==='Aparência' ? <section className="subpage appearance-page">
+        <div className="eyebrow"><Palette size={15}/> PERSONALIZE SEU ESPAÇO</div>
+        <h1>Um visual que combina <span>com você.</span></h1>
+        <p className="sub-intro">Escolha a aparência do MurcheiFit. Sua preferência fica salva neste dispositivo e pode ser alterada quando quiser.</p>
+        <div className="theme-options">
+          <button className={'theme-option theme-preview-day '+(theme==='day'?'chosen':'')} onClick={()=>setTheme('day')}>
+            <span className="theme-swatch day-swatch"><Sun size={23}/><i/><i/><i/></span><span className="theme-option-copy"><strong>Diurno</strong><small>Claro, leve e confortável</small></span>{theme==='day'&&<Check className="theme-check" size={19}/>}
+          </button>
+          <button className={'theme-option theme-preview-night '+(theme==='night'?'chosen':'')} onClick={()=>setTheme('night')}>
+            <span className="theme-swatch night-swatch"><Moon size={23}/><i/><i/><i/></span><span className="theme-option-copy"><strong>Noturno</strong><small>Escuro, elegante e vibrante</small></span>{theme==='night'&&<Check className="theme-check" size={19}/>}
+          </button>
+          <button className={'theme-option theme-preview-aurora '+(theme==='aurora'?'chosen':'')} onClick={()=>setTheme('aurora')}>
+            <span className="theme-swatch aurora-swatch"><Sparkles size={23}/><i/><i/><i/></span><span className="theme-option-copy"><strong>Aurora</strong><small>Cores únicas: petróleo, turquesa e coral</small></span>{theme==='aurora'&&<Check className="theme-check" size={19}/>}
+          </button>
+        </div>
+        <div className="theme-tip"><Sparkles size={17}/><p><strong>Seu aplicativo, seu estilo.</strong><br/>A troca de tema é imediata e não altera seus registros, hábitos ou progresso.</p></div>
       </section> : activeTab==='Treinos' ? <section className="subpage workout-page">
         <div className="eyebrow"><Dumbbell size={15}/> TREINE NO SEU RITMO</div>
         <h1>Seu próximo treino <span>começa aqui.</span></h1>
