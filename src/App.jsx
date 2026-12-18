@@ -69,11 +69,11 @@ const mealSuggestions = [
 ];
 
 const subscriptionPlans = [
-  {id:'free',name:'Gratuito',price:'R$ 0',tag:'Para começar',description:'O essencial para criar constância sem pagar.',features:['Hábitos diários e acompanhamento básico','Biblioteca de treinos por nível','Sugestões de refeições e diário de calorias','Registro de peso no dispositivo','Acesso às funções essenciais'],highlight:false},
-  {id:'basic',name:'Básico',price:'Preço em breve',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Agenda semanal de treinos','Histórico de treinos concluídos','Resumo semanal de hábitos e atividades','Mais opções de organização da rotina'],highlight:true},
-  {id:'pro',name:'Pro',price:'Preço em breve',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Planejador semanal de refeições','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios detalhados de evolução','Histórico e comparativos avançados'],highlight:false},
-  {id:'ultra',name:'Ultra',price:'Preço em breve',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
-];;
+  {id:'free',name:'Gratuito',monthlyPrice:'R$ 0',annualPrice:'R$ 0',tag:'Para começar',description:'O essencial para criar constância sem pagar.',features:['Hábitos diários e acompanhamento básico','Biblioteca de treinos por nível','Sugestões de refeições e diário de calorias','Registro de peso no dispositivo','Acesso às funções essenciais'],highlight:false},
+  {id:'basic',name:'Básico',monthlyPrice:'R$ 19,90',annualPrice:'R$ 199,90',annualEquivalent:'R$ 16,66/mês',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Agenda semanal de treinos','Histórico de treinos concluídos','Resumo semanal de hábitos e atividades','Mais opções de organização da rotina'],highlight:true},
+  {id:'pro',name:'Pro',monthlyPrice:'R$ 29,90',annualPrice:'R$ 299,90',annualEquivalent:'R$ 24,99/mês',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Planejador semanal de refeições','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios detalhados de evolução','Histórico e comparativos avançados'],highlight:false},
+  {id:'ultra',name:'Ultra',monthlyPrice:'R$ 39,90',annualPrice:'R$ 399,90',annualEquivalent:'R$ 33,33/mês',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
+];
 
 const todayKey = () => {
   const d = new Date();
@@ -1564,13 +1564,13 @@ export default function App() {
         <div className="billing-toggle" aria-label="Periodicidade de cobrança"><button className={billingCycle==='Mensal'?'active':''} onClick={()=>setBillingCycle('Mensal')}>Mensal</button><button className={billingCycle==='Anual'?'active':''} onClick={()=>setBillingCycle('Anual')}>Anual</button></div>
         <div className="plans-grid">{subscriptionPlans.map(plan=><article className={'plan-card '+(plan.highlight?'plan-featured':'')} key={plan.id}>
           <span className="plan-tag">{plan.tag}</span><h3>{plan.name}</h3><p>{plan.description}</p>
-          <div className="plan-price">{plan.price}<small>{plan.id==='free'?'':' · '+billingCycle.toLowerCase()}</small></div>
+          <div className="plan-price">{billingCycle==='Anual'?plan.annualPrice:plan.monthlyPrice}<small>{plan.id==='free'?'':billingCycle==='Anual'?' à vista / ano':' por mês'}</small>{billingCycle==='Anual'&&plan.annualEquivalent&&<small className="plan-price-equivalent">Equivale a {plan.annualEquivalent}</small>}</div>
           <div className="plan-divider"/>
           <strong className="plan-includes">O que está incluído</strong>
           <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/><span>{feature}</span></li>)}</ul>
           <button className={plan.id==='free'?'plan-cta current':'plan-cta'} onClick={()=>plan.id==='free'?notify('Você já pode aproveitar o plano Gratuito!'):notify('O plano '+plan.name+' será liberado assim que os pagamentos forem integrados.')}>{plan.id==='free'?'Plano atual':'Quero conhecer o '+plan.name}</button>
         </article>)}</div>
-        <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores e cobrança mensal/anual serão definidos antes da abertura das assinaturas.</p></div>
+        <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores sugeridos: cobrança mensal recorrente ou anual à vista. A contratação será ativada após a integração segura dos pagamentos.</p></div>
       </section> : activeTab==='Treinos' ? <section className="subpage workout-page">
         <div className="eyebrow"><Dumbbell size={15}/> TREINE NO SEU RITMO</div>
         <h1>Seu próximo treino <span>começa aqui.</span></h1>
