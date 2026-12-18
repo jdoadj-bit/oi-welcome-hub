@@ -278,6 +278,10 @@ export default function App() {
   const workoutSettings = workoutLevelSettings[workoutLevel];
   const workoutExercises = workoutOption.exercises.map(([name,rest],index)=>({name,sets:workoutType==='conditioning'?(index===0?'8–12 min':index===1?'6–10 min': '2 x 30–45 s'):(workoutSettings.sets+' x '+workoutSettings.reps),rest:rest==='—'?'Conforme conforto':rest}));
   const [mealCategory,setMealCategory] = useState('Todas');
+  const [mealSearch,setMealSearch] = useState('');
+  const [mealPlan,setMealPlan] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-meal-plan')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
+  const [planDay,setPlanDay] = useState('Segunda-feira');
+  const [planMealId,setPlanMealId] = useState('chicken-rice');
   const [selectedMedia,setSelectedMedia] = useState(null);
   const exercisePhoto = name => { const n=name.toLowerCase(); if(/bicicleta|caminhada|esteira|remo|step|marcha|polichinelo/.test(n)) return 'https://images.unsplash.com/photo-1538805060514-97d9cc17730c?w=900&auto=format&fit=crop&q=85'; if(/prancha|dead bug|mobilidade|ponte|abdução|elevação pélvica/.test(n)) return 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=900&auto=format&fit=crop&q=85'; if(/supino|crucifixo|tríceps|desenvolvimento|rosca/.test(n)) return 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=900&auto=format&fit=crop&q=85'; if(/agachamento|leg press|afundo|panturrilha|extensora|flexora|terra|step-up/.test(n)) return 'https://images.unsplash.com/photo-1534368270820-9de3d8053204?w=900&auto=format&fit=crop&q=85'; return 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=900&auto=format&fit=crop&q=85'; };
   const [nutritionProfile,setNutritionProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'{}'); } catch { return {}; } });
@@ -322,12 +326,16 @@ export default function App() {
   const todayWater = waterLog.filter(item=>item.date===todayKey()).reduce((sum,item)=>sum+item.ml,0);
   const waterGoal = 2000;
   useEffect(()=>localStorage.setItem('murcheifit-food-log',JSON.stringify(foodLog)),[foodLog]);
+  useEffect(()=>localStorage.setItem('murcheifit-meal-plan',JSON.stringify(mealPlan)),[mealPlan]);
   useEffect(()=>localStorage.setItem('murcheifit-water-log',JSON.stringify(waterLog)),[waterLog]);
   const addWater = () => { const ml=Number(waterAmount); if(!Number.isInteger(ml)||ml<50||ml>2000){notify('Informe uma quantidade entre 50 e 2.000 ml.');return;} setWaterLog(old=>[{id:Date.now()+Math.random(),ml,date:todayKey()},...old]); notify(ml+' ml de água registrados!'); };
   const removeWater = id => setWaterLog(old=>old.filter(item=>item.id!==id));
   const addManualMeal = e => { e.preventDefault(); const name=manualMealName.trim(); const calories=Number(manualMealCalories); if(!name||!Number.isFinite(calories)||calories<0||calories>5000){notify('Informe o nome e calorias válidas da refeição.');return;} addMeal({id:'custom-'+Date.now(),name,category:manualMealCategory,portion:'Registro manual',ingredients:[],calories}); setManualMealName('');setManualMealCalories(''); };
   const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(!Number.isInteger(age)||age<13||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
   const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };
+  const addPlannedMeal = e => { e.preventDefault(); const meal=mealSuggestions.find(item=>item.id===planMealId); if(!meal)return; setMealPlan(old=>[...old,{id:Date.now()+Math.random(),day:planDay,mealId:meal.id,name:meal.name,category:meal.category,calories:meal.calories}]); notify('Refeição adicionada ao planejamento semanal!'); };
+  const removePlannedMeal = id => setMealPlan(old=>old.filter(item=>item.id!==id));
+  const addPlannedToDiary = item => { const meal=mealSuggestions.find(x=>x.id===item.mealId); if(meal)addMeal(meal); };
   const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
   const notify = (msg) => { setToast(msg); window.setTimeout(()=>setToast(''),2600); };
   const toggleHabit = id => setHabits(old=>old.map(h=>h.id===id?{...h,done:!h.done}:h));
@@ -358,11 +366,12 @@ export default function App() {
     workoutSchedule,
     nutritionProfile,
     foodLog,
+    mealPlan,
     waterLog,
     stepGoal,
     stepEntries,
     activityLog,
-  }), [habits,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,waterLog,stepGoal,stepEntries,activityLog]);
+  }), [habits,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,mealPlan,waterLog,stepGoal,stepEntries,activityLog]);
 
   // Ao entrar, recupera os dados da conta. Se for a primeira sincronização,
   // migra para a nuvem os registros já existentes neste navegador.
@@ -393,6 +402,7 @@ export default function App() {
           if (Array.isArray(saved.workoutSchedule)) setWorkoutSchedule(saved.workoutSchedule);
           if (saved.nutritionProfile && typeof saved.nutritionProfile==='object') {setNutritionProfile(saved.nutritionProfile);setProfileDraft(saved.nutritionProfile);}
           if (Array.isArray(saved.foodLog)) setFoodLog(saved.foodLog);
+          if (Array.isArray(saved.mealPlan)) setMealPlan(saved.mealPlan);
           if (Array.isArray(saved.waterLog)) setWaterLog(saved.waterLog);
           if (Number.isFinite(saved.stepGoal)) setStepGoal(saved.stepGoal);
           if (Array.isArray(saved.stepEntries)) setStepEntries(saved.stepEntries);
@@ -412,7 +422,7 @@ export default function App() {
           const localSnapshot = belongsToAnotherAccount ? {
             habits: initialHabits.map(({id,title,detail,done,tag,custom})=>({id,title,detail,done,tag,custom:!!custom})),
             weightEntries: [], workoutHistory: [], workoutSchedule: [], nutritionProfile: {},
-            foodLog: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
+            foodLog: [], mealPlan: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
           } : {
             habits: JSON.parse(localStorage.getItem('murcheifit-habits')||'null') || cloudData.habits,
             weightEntries: JSON.parse(localStorage.getItem('murcheifit-weight-entries')||'null') || entries,
@@ -420,6 +430,7 @@ export default function App() {
             workoutSchedule: JSON.parse(localStorage.getItem('murcheifit-workout-schedule')||'null') || workoutSchedule,
             nutritionProfile: JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'null') || nutritionProfile,
             foodLog: JSON.parse(localStorage.getItem('murcheifit-food-log')||'null') || foodLog,
+            mealPlan: JSON.parse(localStorage.getItem('murcheifit-meal-plan')||'null') || mealPlan,
             waterLog: JSON.parse(localStorage.getItem('murcheifit-water-log')||'null') || waterLog,
             stepGoal: Number(localStorage.getItem('murcheifit-step-goal')) || stepGoal,
             stepEntries: JSON.parse(localStorage.getItem('murcheifit-step-entries')||'null') || stepEntries,
@@ -550,10 +561,13 @@ export default function App() {
         </div>
         <div className="panel meal-library">
           <div className="panel-heading"><div><span className="eyebrow">IDEIAS PARA SUAS REFEIÇÕES</span><h3>Escolha o que combina com você</h3></div></div>
+          <input className="meal-search" type="search" value={mealSearch} onChange={e=>setMealSearch(e.target.value)} placeholder="Pesquisar refeição ou alimento..." aria-label="Pesquisar refeição ou alimento"/>
           <div className="meal-categories">{mealCategories.map(category=><button key={category} className={mealCategory===category?'meal-category active':'meal-category'} onClick={()=>setMealCategory(category)}>{category}</button>)}</div>
-          <div className="meal-grid">{mealSuggestions.filter(meal=>mealCategory==='Todas'||meal.category===mealCategory).map(meal=><article className="meal-card" key={meal.id}><button type="button" className="meal-photo-button" onClick={()=>setSelectedMedia({src:meal.image,title:meal.name,caption:meal.category+' · imagem ilustrativa'})} aria-label={'Ampliar imagem de '+meal.name}><img className="meal-photo" src={meal.image} alt={meal.name} loading="lazy"/><span>Ver foto <span aria-hidden="true">↗</span></span></button><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
-          <p className="activity-hint">* Calorias aproximadas por receita. Pesos de arroz, feijão, carnes, legumes e grãos referem-se ao alimento pronto/cozido, salvo indicação contrária. As quantidades são exemplos gerais para adultos, não uma dieta individualizada; ajuste individual exige avaliação nutricional.</p>
+          <div className="meal-grid">{mealSuggestions.filter(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR')))).map(meal=><article className="meal-card" key={meal.id}><button type="button" className="meal-photo-button" onClick={()=>setSelectedMedia({src:meal.image,title:meal.name,caption:meal.category+' · imagem ilustrativa'})} aria-label={'Ampliar imagem de '+meal.name}><img className="meal-photo" src={meal.image} alt={meal.name} loading="lazy"/><span>Ver foto <span aria-hidden="true">↗</span></span></button><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-macros"><span><b>{meal.id==='chicken-rice'?39:meal.id==='fish'?34:meal.id==='lentils'?19:meal.id==='oats'?14:meal.id==='eggs'?19:meal.id==='tapioca'?12:meal.id==='fruit-yogurt'?10:meal.id==='nuts'?6:meal.id==='sandwich'?24:meal.id==='omelet'?21:meal.id==='soup'?29:16}g</b> proteína</span><span><b>{meal.id==='chicken-rice'?58:meal.id==='fish'?48:meal.id==='lentils'?62:meal.id==='oats'?46:meal.id==='eggs'?31:meal.id==='tapioca'?43:meal.id==='fruit-yogurt'?25:meal.id==='nuts'?25:meal.id==='sandwich'?30:meal.id==='omelet'?12:meal.id==='soup'?32:48}g</b> carboidratos</span><span><b>{meal.id==='chicken-rice'?10:meal.id==='fish'?12:meal.id==='lentils'?11:meal.id==='oats'?7:meal.id==='eggs'?17:meal.id==='tapioca'?8:meal.id==='fruit-yogurt'?5:meal.id==='nuts'?11:meal.id==='sandwich'?7:meal.id==='omelet'?18:meal.id==='soup'?8:10}g</b> gorduras</span></div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
+          {!mealSuggestions.some(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR'))))&&<p className="activity-hint">Nenhuma refeição encontrada. Tente outro alimento ou termo.</p>}
+          <p className="activity-hint">* Calorias e macronutrientes são estimativas por receita. Pesos de arroz, feijão, carnes, legumes e grãos referem-se ao alimento pronto/cozido, salvo indicação contrária. As quantidades são exemplos gerais para adultos, não uma dieta individualizada; ajuste individual exige avaliação nutricional.</p>
         </div>
+        <div className="panel meal-planner-panel"><div className="panel-heading"><div><span className="eyebrow">ORGANIZE SUA ROTINA</span><h3>Planejamento semanal de refeições</h3></div><span className="week-badge">{mealPlan.length} planejadas</span></div><form className="meal-planner-form" onSubmit={addPlannedMeal}><select aria-label="Dia da semana" value={planDay} onChange={e=>setPlanDay(e.target.value)}>{['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'].map(day=><option key={day}>{day}</option>)}</select><select aria-label="Refeição planejada" value={planMealId} onChange={e=>setPlanMealId(e.target.value)}>{mealSuggestions.map(meal=><option key={meal.id} value={meal.id}>{meal.category} · {meal.name}</option>)}</select><button className="primary-small" type="submit"><Plus size={15}/> Planejar refeição</button></form><div className="meal-plan-list">{['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'].map(day=>{const items=mealPlan.filter(item=>item.day===day);return <div className="meal-plan-day" key={day}><strong>{day}</strong>{items.length?items.map(item=><div className="meal-plan-item" key={item.id}><span>{item.category} · {item.name}<small>{item.calories} kcal estimadas</small></span><button type="button" onClick={()=>addPlannedToDiary(item)} title="Adicionar ao diário"><Check size={15}/></button><button type="button" onClick={()=>removePlannedMeal(item.id)} title="Remover do planejamento"><Trash2 size={15}/></button></div>):<small className="meal-plan-empty">Nenhuma refeição planejada</small>}</div>})}</div><p className="activity-hint">O planejamento é uma ferramenta de organização, não uma prescrição nutricional. Você pode adicionar a refeição ao diário no dia em que consumi-la.</p></div>
         <div className="panel water-panel">
           <div className="panel-heading"><div><span className="eyebrow">HIDRATAÇÃO</span><h3>Água ao longo do dia</h3></div><span className="week-badge">{todayWater.toLocaleString('pt-BR')} / {waterGoal.toLocaleString('pt-BR')} ml</span></div>
           <div className="water-progress"><div style={{width:Math.min(100,todayWater/waterGoal*100)+'%'}}/></div>
