@@ -215,3 +215,18 @@
 @media(max-width:760px){.activity-stats{grid-template-columns:1fr 1fr;gap:9px}.activity-stats .stat-card:first-child{grid-column:span 2}.activity-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-form-row{max-width:none}}
 @media(max-width:420px){.activity-fields{grid-template-columns:1fr}.activity-stats .stat-value{font-size:22px}.step-goal-row{max-width:none}}
 @media(max-width:760px){.mobile-nav{overflow-x:auto;justify-content:flex-start}.mobile-nav button{flex:0 0 76px}}
+
+
+/* Resumo de energia e detalhamento por modalidade */
+.activity-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.activity-breakdown{margin:0 0 14px}
+.calorie-breakdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.calorie-breakdown-row{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2)}
+.calorie-breakdown-row span{font-size:10px;color:var(--muted)}
+.calorie-breakdown-row strong{font-size:15px;color:var(--white)}
+@media(max-width:900px){.activity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.calorie-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.activity-stats{grid-template-columns:1fr 1fr}.activity-stats .stat-card:first-child{grid-column:span 2}.calorie-breakdown-row strong{font-size:13px}}
+:root[data-theme="day"] .calorie-breakdown-row{background:#faf8fc}
+:root[data-theme="day"] .calorie-breakdown-row strong{color:#30243a}
+:root[data-theme="aurora"] .calorie-breakdown-row{background:#10272c;border-color:#245058}
+:root[data-theme="aurora"] .calorie-breakdown-row strong{color:#eafffb}
