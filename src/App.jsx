@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase, isSupabaseConfigured } from './lib/supabase.js';
+import { supabase, isSupabaseConfigured, setRememberSession } from './lib/supabase.js';
 import { Activity, Apple, Bike, Palette, Sun, Moon, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 
 const initialHabits = [
@@ -140,6 +140,7 @@ export default function App() {
   const [authIdentifier,setAuthIdentifier] = useState('');
   const [savedLoginAccounts,setSavedLoginAccounts] = useState(() => { try { const items=JSON.parse(localStorage.getItem('murcheifit-login-accounts')||'[]'); return Array.isArray(items)?items.slice(0,5):[]; } catch { return []; } });
   const [authPassword,setAuthPassword] = useState('');
+  const [rememberSession,setRememberSessionChoice] = useState(() => localStorage.getItem('murcheifit-remember-session') !== '0');
   const [authName,setAuthName] = useState('');
   const [authOtp,setAuthOtp] = useState('');
   const [authNewPassword,setAuthNewPassword] = useState('');
@@ -170,7 +171,6 @@ export default function App() {
     return ()=>subscription.unsubscribe();
   }, []);
   const rememberLoginAccount = (user) => { const identifier=user.email || user.phone || ''; if(!identifier)return; const account={identifier,method:user.email?'email':'phone',name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta'}; setSavedLoginAccounts(current=>{const next=[account,...current.filter(item=>item.identifier.toLowerCase()!==identifier.toLowerCase())].slice(0,5);localStorage.setItem('murcheifit-login-accounts',JSON.stringify(next));return next;}); };
-  const handleGoogleLogin = async () => { if(!isSupabaseConfigured){setAuthNotice('A autenticação ainda não está configurada.');return;} if(authBusy)return; setAuthBusy(true);setAuthNotice(''); try { const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+import.meta.env.BASE_URL,queryParams:{prompt:'select_account'}}}); if(error)throw error; } catch(error) {setAuthNotice(error.message || 'Não foi possível iniciar o acesso com Google.');setAuthBusy(false);} };
   const handleAuthSubmit = async (event) => {
     event?.preventDefault?.();
     if(!isSupabaseConfigured){setAuthNotice('A integração está pronta no código, mas falta configurar VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no ambiente de publicação.');return;}
@@ -180,6 +180,7 @@ export default function App() {
       let result;
       const identifier=authIdentifier.trim();
       if(authMode==='login'){
+        setRememberSession(rememberSession);
         result=authMethod==='email'?await supabase.auth.signInWithPassword({email:identifier,password:authPassword}):await supabase.auth.signInWithPassword({phone:identifier,password:authPassword});
         if(result.error)throw result.error;
         const user=result.data.user;
@@ -678,7 +679,8 @@ export default function App() {
       {['login','register'].includes(authMode)&&<label>Senha<input value={authPassword} onChange={e=>setAuthPassword(e.target.value)} type="password" placeholder="Mínimo de 8 caracteres" autoComplete={authMode==='login'?'current-password':'new-password'} required/></label>}
       {['verify','recoververify'].includes(authMode)&&<label>Código de confirmação<input value={authOtp} onChange={e=>setAuthOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="Digite o código recebido" required/></label>}
       {authMode==='newpassword'&&<label>Nova senha<input value={authNewPassword} onChange={e=>setAuthNewPassword(e.target.value)} type="password" autoComplete="new-password" placeholder="Mínimo de 8 caracteres" required/></label>}
-      {authMode==='login'&&<><div className="auth-divider"><span>ou entre com</span></div><button type="button" className="google-login-btn" disabled={authBusy} onClick={handleGoogleLogin}><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.73 7.18l7.65 5.93c4.46-4.13 7.12-10.2 7.12-17.58Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.54 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.87l-7.65-5.93c-2.12 1.42-4.83 2.27-8.25 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 43.62 14.62 48 24 48Z"/></svg>Continuar com Google</button></>}
+
+       {authMode==='login'&&<label className="remember-session-option"><input type="checkbox" checked={rememberSession} onChange={e=>setRememberSessionChoice(e.target.checked)}/><span className="remember-session-check"><Check size={14}/></span><span><strong>Manter conectado neste dispositivo</strong><small>{rememberSession?'Sua sessão ficará salva para os próximos acessos.':'Você precisará entrar novamente após fechar o navegador.'}</small></span></label>}
        <button className="submit-btn" type="submit" disabled={authBusy}>{authBusy?'Aguarde...':authMode==='login'?'Entrar':authMode==='register'?'Criar conta e enviar código':authMode==='recover'?'Enviar instruções de recuperação':authMode==='newpassword'?'Salvar nova senha':'Confirmar código'} <ArrowRight size={16}/></button>
       {authNotice&&<p className="auth-notice" role="status">{authNotice}</p>}
       <div className="auth-links">{authMode==='login'&&<><button type="button" onClick={()=>{setAuthMode('recover');setAuthNotice('');}}>Esqueci minha senha</button><button type="button" onClick={()=>{setAuthMode('register');setAuthNotice('');}}>Criar uma conta</button></>}{authMode!=='login'&&<button type="button" onClick={()=>{setAuthMode('login');setAuthNotice('');}}>Voltar para entrar</button>}</div>
