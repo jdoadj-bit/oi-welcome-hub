@@ -614,6 +614,27 @@ const workoutExtraExercises = {
     ['Corrida intervalada leve','Mountain climber controlado','Corda naval em ondas','Burpee sem salto']
   ]
 };
+const exclusiveWorkoutPrograms = [
+  {id:'basic',name:'Básico',tag:'Constância e evolução',description:'Treinos objetivos para criar rotina, aprender padrões fundamentais e progredir sem pressa.',level:'Iniciante a intermediário',frequency:'3 dias por semana',sessions:[
+    {name:'A · Corpo inteiro',focus:'Fundamentos e força geral',items:['Agachamento goblet','Supino máquina','Puxada frontal','Elevação pélvica','Prancha']},
+    {name:'B · Corpo inteiro',focus:'Posterior, costas e estabilidade',items:['Leg press','Remada baixa','Terra romeno com halteres','Desenvolvimento máquina','Dead bug']},
+    {name:'C · Corpo inteiro',focus:'Volume moderado e condicionamento',items:['Afundo reverso','Supino com halteres neutros','Puxada pegada neutra','Mesa flexora','Bicicleta ergométrica']}
+  ]},
+  {id:'pro',name:'Pro',tag:'Hipertrofia estruturada',description:'Divisão por grupos musculares, mais variedade de estímulos e progressão planejada de séries e repetições.',level:'Intermediário a avançado',frequency:'4 dias por semana',sessions:[
+    {name:'A · Peito e tríceps',focus:'Empurrar horizontal e extensão de cotovelo',items:['Supino reto com barra','Supino inclinado com halteres','Crucifixo máquina','Tríceps corda','Tríceps testa barra W']},
+    {name:'B · Costas e bíceps',focus:'Puxadas verticais e remadas',items:['Puxada frontal neutra','Remada articulada','Remada unilateral','Face pull com rotação externa','Rosca martelo']},
+    {name:'C · Pernas e glúteos',focus:'Quadríceps, posteriores e glúteos',items:['Agachamento frontal com halteres','Leg press','Terra romeno com barra','Mesa flexora','Hip thrust']},
+    {name:'D · Ombros e core',focus:'Deltoides e estabilidade do tronco',items:['Desenvolvimento sentado','Elevação lateral','Crucifixo inverso','Pallof press','Prancha lateral']}
+  ]},
+  {id:'ultra',name:'Ultra',tag:'Periodização avançada',description:'Ciclos com ênfases diferentes, sessões especializadas e controle de volume e recuperação. Requer experiência e ajuste individual.',level:'Avançado',frequency:'5 dias por semana',sessions:[
+    {name:'A · Peito e foco em força',focus:'Movimentos compostos com descanso amplo',items:['Supino reto com barra','Supino declinado com halteres','Supino com pegada fechada','Crucifixo inclinado','Tríceps na polia']},
+    {name:'B · Costas e espessura',focus:'Remadas e controle escapular',items:['Remada articulada','Remada cavalinho apoiada','Puxada frontal neutra','Pullover máquina','Face pull com rotação externa']},
+    {name:'C · Pernas · quadríceps',focus:'Ênfase anterior com técnica rigorosa',items:['Agachamento frontal com halteres','Leg press','Cadeira extensora','Afundo caminhando','Panturrilha no leg press']},
+    {name:'D · Ombros e braços',focus:'Deltoides, bíceps e tríceps',items:['Desenvolvimento Arnold','Elevação lateral','Rosca direta','Tríceps testa barra W','Rosca martelo']},
+    {name:'E · Posterior e core',focus:'Cadeia posterior e estabilidade',items:['Terra romeno com barra','Hip thrust','Mesa flexora','Prancha com toque no ombro','Pallof press']}
+  ]}
+];
+
 const workoutProgramFor = (category, level, optionId) => {
   const pool = workoutProgramPools[category]?.[level] || workoutProgramPools[category]?.['Iniciante'] || [];
   const split = optionId.endsWith('-a') ? 0 : optionId.endsWith('-b') ? 1 : 2;
@@ -1554,6 +1575,18 @@ export default function App() {
         <div className="eyebrow"><Dumbbell size={15}/> TREINE NO SEU RITMO</div>
         <h1>Seu próximo treino <span>começa aqui.</span></h1>
         <p className="sub-intro">Escolha o tipo de treino e seu nível. Use as sugestões como ponto de partida e ajuste cargas e movimentos com orientação profissional.</p>
+        <div className="exclusive-programs">
+          <div className="panel-heading"><div><span className="eyebrow">PROGRAMAS PREMIUM</span><h3>Treinos exclusivos por assinatura</h3></div><span className="week-badge">3 planos</span></div>
+          <p className="sub-intro">Cada assinatura terá uma programação própria. Abaixo você pode conhecer a estrutura; o acesso aos treinos completos será liberado quando a assinatura estiver ativa.</p>
+          <div className="exclusive-program-grid">{exclusiveWorkoutPrograms.map(program=><article className="panel exclusive-program-card" key={program.id}>
+            <div className="exclusive-program-top"><span className="level-pill">{program.name}</span><span className="exclusive-lock"><Lock size={14}/> Exclusivo</span></div>
+            <h3>{program.tag}</h3><p>{program.description}</p>
+            <div className="exclusive-program-meta"><span>{program.level}</span><span>{program.frequency}</span></div>
+            <div className="exclusive-session-list">{program.sessions.map(session=><details key={session.name}><summary><strong>{session.name}</strong><small>{session.focus}</small></summary><ul>{session.items.map(item=><li key={item}>{item}</li>)}</ul></details>)}</div>
+            <button type="button" className="plan-cta" onClick={()=>setActiveTab('Planos')}>Conhecer plano {program.name}</button>
+          </article>)}</div>
+          <p className="workout-note"><Lock size={15}/> Os programas são apresentados como prévia. A ativação real depende da integração de pagamentos e da validação segura da assinatura.</p>
+        </div>
         <div className="workout-filters workout-filter-grid">
           <div><label htmlFor="workout-type">Categoria</label><select id="workout-type" value={workoutType} onChange={e=>{const next=e.target.value;setWorkoutType(next);setWorkoutOptionId(workoutOptions[next][0].id);}}>{workoutTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></div>
           <div><label htmlFor="workout-level">Nível de dificuldade</label><select id="workout-level" value={workoutLevel} onChange={e=>setWorkoutLevel(e.target.value)}>{workoutLevels.map(level=><option key={level}>{level}</option>)}</select></div>
