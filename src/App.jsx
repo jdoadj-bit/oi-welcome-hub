@@ -979,7 +979,7 @@ const exerciseAssetBase = 'https://cdn.jsdelivr.net/gh/hitmanrepo/open-exercise-
 function ExerciseIllustration({name}) {
   const exerciseId=exerciseImageIds[name];
   if (exerciseId) {
-    const isHold=['plank','side-plank','knee-plank','stationary-bike','treadmill-incline-walk','treadmill-run'].includes(exerciseId);
+    const isHold=['plank','side-plank','side-plank-hip-dip','knee-plank','stationary-bike','air-bike','treadmill-incline-walk','treadmill-run','elliptical'].includes(exerciseId);
     const first=isHold?'hold':'start';
     const second=isHold?'hold':'end';
     return <div className="exercise-illustration exercise-sequence" role="group" aria-label={`Demonstração ilustrada de ${name}`}>
