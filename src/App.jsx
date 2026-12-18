@@ -176,6 +176,11 @@ export default function App() {
   const profileReady = Number(nutritionProfile.age)>=18 && Number(nutritionProfile.height)>=100 && Number(nutritionProfile.weight)>=25 && Number(nutritionProfile.weight)<=350 && nutritionProfile.activity && nutritionProfile.goal;
 
   const [foodLog,setFoodLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-food-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
+  const [waterLog,setWaterLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-water-log')||'[]'); return Array.isArray(saved)?saved.filter(x=>x.date&&Number.isFinite(x.ml)&&x.ml>0):[]; } catch { return []; } });
+  const [waterAmount,setWaterAmount] = useState('250');
+  const [manualMealName,setManualMealName] = useState('');
+  const [manualMealCategory,setManualMealCategory] = useState('Almoço');
+  const [manualMealCalories,setManualMealCalories] = useState('');
   const [toast,setToast] = useState('');
   const [stepGoal,setStepGoal] = useState(() => Number(localStorage.getItem('murcheifit-step-goal')) || 7000);
   const [stepInput,setStepInput] = useState('');
@@ -205,6 +210,13 @@ export default function App() {
   const latestWeight = entries.length ? entries[entries.length-1].value : null;
   const todayMeals = foodLog.filter(item=>item.date===todayKey());
   const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);
+  const todayWater = waterLog.filter(item=>item.date===todayKey()).reduce((sum,item)=>sum+item.ml,0);
+  const waterGoal = 2000;
+  useEffect(()=>localStorage.setItem('murcheifit-food-log',JSON.stringify(foodLog)),[foodLog]);
+  useEffect(()=>localStorage.setItem('murcheifit-water-log',JSON.stringify(waterLog)),[waterLog]);
+  const addWater = () => { const ml=Number(waterAmount); if(!Number.isInteger(ml)||ml<50||ml>2000){notify('Informe uma quantidade entre 50 e 2.000 ml.');return;} setWaterLog(old=>[{id:Date.now()+Math.random(),ml,date:todayKey()},...old]); notify(ml+' ml de água registrados!'); };
+  const removeWater = id => setWaterLog(old=>old.filter(item=>item.id!==id));
+  const addManualMeal = e => { e.preventDefault(); const name=manualMealName.trim(); const calories=Number(manualMealCalories); if(!name||!Number.isFinite(calories)||calories<0||calories>5000){notify('Informe o nome e calorias válidas da refeição.');return;} addMeal({id:'custom-'+Date.now(),name,category:manualMealCategory,portion:'Registro manual',ingredients:[],calories}); setManualMealName('');setManualMealCalories(''); };
   const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(!Number.isInteger(age)||age<13||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
   const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };
   const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
@@ -316,6 +328,23 @@ export default function App() {
           <div className="meal-categories">{mealCategories.map(category=><button key={category} className={mealCategory===category?'meal-category active':'meal-category'} onClick={()=>setMealCategory(category)}>{category}</button>)}</div>
           <div className="meal-grid">{mealSuggestions.filter(meal=>mealCategory==='Todas'||meal.category===mealCategory).map(meal=><article className="meal-card" key={meal.id}><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
           <p className="activity-hint">* Calorias aproximadas por receita. Pesos de arroz, feijão, carnes, legumes e grãos referem-se ao alimento pronto/cozido, salvo indicação contrária. As quantidades são exemplos gerais para adultos, não uma dieta individualizada; ajuste individual exige avaliação nutricional.</p>
+        </div>
+        <div className="panel water-panel">
+          <div className="panel-heading"><div><span className="eyebrow">HIDRATAÇÃO</span><h3>Água ao longo do dia</h3></div><span className="week-badge">{todayWater.toLocaleString('pt-BR')} / {waterGoal.toLocaleString('pt-BR')} ml</span></div>
+          <div className="water-progress"><div style={{width:Math.min(100,todayWater/waterGoal*100)+'%'}}/></div>
+          <p className="activity-hint">Referência visual de 2 litros; sua necessidade pode variar conforme clima, atividade e orientação profissional.</p>
+          <div className="water-controls"><select aria-label="Quantidade de água" value={waterAmount} onChange={e=>setWaterAmount(e.target.value)}><option value="150">150 ml</option><option value="200">200 ml</option><option value="250">250 ml</option><option value="300">300 ml</option><option value="500">500 ml</option><option value="750">750 ml</option><option value="1000">1.000 ml</option></select><button className="primary-small" type="button" onClick={addWater}><Plus size={15}/> Registrar água</button></div>
+          <div className="water-history">{waterLog.filter(item=>item.date===todayKey()).map(item=><div key={item.id}><span><Waves size={14}/> {item.ml} ml</span><button type="button" onClick={()=>removeWater(item.id)} aria-label="Remover registro de água"><Trash2 size={14}/></button></div>)}</div>
+        </div>
+        <div className="panel manual-meal-panel">
+          <div className="panel-heading"><div><span className="eyebrow">REGISTRO LIVRE</span><h3>Adicionar outra refeição</h3></div></div>
+          <form className="manual-meal-form" onSubmit={addManualMeal}>
+            <input aria-label="Nome da refeição" placeholder="Ex.: Pão com queijo" value={manualMealName} onChange={e=>setManualMealName(e.target.value)} maxLength={70} required/>
+            <select aria-label="Categoria da refeição" value={manualMealCategory} onChange={e=>setManualMealCategory(e.target.value)}>{mealCategories.filter(x=>x!=='Todas').map(x=><option key={x}>{x}</option>)}</select>
+            <input aria-label="Calorias aproximadas" type="number" min="0" max="5000" placeholder="Calorias (kcal)" value={manualMealCalories} onChange={e=>setManualMealCalories(e.target.value)} required/>
+            <button className="primary-small" type="submit"><Plus size={15}/> Adicionar ao diário</button>
+          </form>
+          <p className="activity-hint">Use este registro para refeições que não aparecem nas sugestões. As calorias são informadas por você e não são verificadas automaticamente.</p>
         </div>
         <div className="panel food-diary">
           <div className="panel-heading"><div><span className="eyebrow">SEU DIÁRIO</span><h3>O que você consumiu hoje</h3></div><span className="week-badge">{caloriesToday.toLocaleString('pt-BR')} kcal</span></div>
