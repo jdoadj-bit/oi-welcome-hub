@@ -253,3 +253,13 @@
 :root[data-theme="aurora"] .meal-ingredients{background:#10272c;border-color:#245058}
 :root[data-theme="aurora"] .meal-ingredients b{color:#eafffb}
 @media(max-width:760px){.nutrition-profile-form{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-goal{grid-column:span 1}.profile-save{grid-column:span 2}.meal-ingredients{padding:9px}}
+
+
+/* Biblioteca ampliada de treinos: variações por categoria e sete níveis */
+.workout-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.workout-choice{min-width:0;text-align:left;display:grid;align-content:start;gap:7px;padding:13px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--white)}
+.workout-choice strong{font-size:11px;line-height:1.4}
+.workout-choice small{font-size:9px;line-height:1.5;color:var(--muted)}
+.workout-choice.selected{border-color:var(--purple);background:color-mix(in srgb,var(--purple) 12%,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--purple) 12%,transparent)}
+.workout-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){.workout-choice-grid{grid-template-columns:1fr}.workout-choice{padding:12px}.workout-filter-grid{grid-template-columns:1fr}}
