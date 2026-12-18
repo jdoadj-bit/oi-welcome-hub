@@ -106,7 +106,11 @@ export default function App() {
   const [toast,setToast] = useState('');
   const completed = habits.filter(h=>h.done).length;
   const progress = Math.round(completed/habits.length*100);
-  const latestWeight = entries.length ? entries[entries.length-1].value : null;\n  const todayMeals = foodLog.filter(item=>item.date===todayKey());\n  const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);\n  const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };\n  const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
+  const latestWeight = entries.length ? entries[entries.length-1].value : null;
+  const todayMeals = foodLog.filter(item=>item.date===todayKey());
+  const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);
+  const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };
+  const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
   const notify = (msg) => { setToast(msg); window.setTimeout(()=>setToast(''),2600); };
   const toggleHabit = id => setHabits(old=>old.map(h=>h.id===id?{...h,done:!h.done}:h));
   const addCustomHabit = () => {
