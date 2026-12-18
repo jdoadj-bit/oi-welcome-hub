@@ -592,11 +592,37 @@ const workoutProgramPools = {
     ]
   }
 };
+const workoutExtraExercises = {
+  full: [
+    ['Supino inclinado com halteres','Remada baixa com pausa','Abdominal reverso','Panturrilha em pé unilateral'],
+    ['Agachamento sumô com halter','Puxada supinada','Elevação lateral no cabo','Prancha lateral com alcance'],
+    ['Afundo reverso com halteres','Supino fechado com barra','Remada unilateral apoiada','Abdominal bicicleta controlado']
+  ],
+  upper: [
+    ['Supino declinado com halteres','Remada articulada','Crucifixo no cabo','Rosca inclinada'],
+    ['Puxada unilateral na polia','Desenvolvimento Arnold','Tríceps francês unilateral','Rosca Scott'],
+    ['Supino com pegada fechada','Remada cavalinho apoiada','Elevação lateral inclinada','Tríceps corda acima da cabeça']
+  ],
+  lower: [
+    ['Agachamento sumô','Cadeira extensora unilateral','Flexora sentada unilateral','Panturrilha no leg press'],
+    ['Afundo reverso com halteres','Terra romeno unilateral','Abdução no cabo','Panturrilha sentada unilateral'],
+    ['Agachamento frontal com halteres','Passada lateral com halter','Flexora nórdica assistida','Hip thrust unilateral']
+  ],
+  conditioning: [
+    ['Caminhada inclinada progressiva','Step-up alternado','Boxe sombra leve','Bicicleta em cadência'],
+    ['Remo ergométrico intervalado','Step touch acelerado','Skater sem salto','Marcha com joelhos altos'],
+    ['Corrida intervalada leve','Mountain climber controlado','Corda naval em ondas','Burpee sem salto']
+  ]
+};
 const workoutProgramFor = (category, level, optionId) => {
   const pool = workoutProgramPools[category]?.[level] || workoutProgramPools[category]?.['Iniciante'] || [];
   const split = optionId.endsWith('-a') ? 0 : optionId.endsWith('-b') ? 1 : 2;
-  const selected = pool.slice(split * 5, split * 5 + 5);
-  return selected.map((name, index) => [name, category === 'conditioning' ? '45–60 s' : '60–120 s']);
+  const base = pool.slice(split * 5, split * 5 + 5);
+  const intermediate = level === 'Intermediário' || level === 'Intermediário+';
+  const advanced = ['Avançado','Avançado+','Expert'].includes(level);
+  const extraCount = intermediate ? 2 : advanced ? 4 : 0;
+  const extras = (workoutExtraExercises[category]?.[split] || []).slice(0, extraCount);
+  return [...base, ...extras].map(name => [name, category === 'conditioning' ? '45–60 s' : '60–120 s']);
 };
 
 
