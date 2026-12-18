@@ -894,7 +894,7 @@ const exerciseImageIds = {
   "Caminhada lateral com miniband": "band-lateral-walk",
   "Prancha": "plank",
   "Prancha inclinada": "knee-plank",
-  "Prancha lateral": "side-plank-hip-dip",
+  "Prancha lateral": "side-plank",
   "Prancha com toque no ombro": "plank-shoulder-tap",
   "Prancha com arrasto": "plank-shoulder-tap",
   "Prancha com alcance alternado": "plank-shoulder-tap",
