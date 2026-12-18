@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from './lib/supabase.js';
 import { Activity, Apple, Bike, Palette, Sun, Moon, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 
@@ -145,6 +145,8 @@ export default function App() {
   const [authBusy,setAuthBusy] = useState(false);
   const [authNotice,setAuthNotice] = useState('');
   const [authUser,setAuthUser] = useState(null);
+  const [cloudSyncStatus,setCloudSyncStatus] = useState('Aguardando login');
+  const [cloudSyncReady,setCloudSyncReady] = useState(false);
   const [accountProfile,setAccountProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-account') || 'null') || {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } catch { return {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } });
   const [settingsSection,setSettingsSection] = useState('principal');
   useEffect(() => {
@@ -323,6 +325,88 @@ export default function App() {
   const weightMin=recentWeights.length?Math.min(...recentWeights.map(x=>x.value)):0;
   const weightMax=recentWeights.length?Math.max(...recentWeights.map(x=>x.value)):0;
   const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Aparência',icon:Palette},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
+  const cloudData = useMemo(() => ({
+    habits: habits.map(({id,title,detail,done,tag,custom}) => ({id,title,detail,done,tag,custom:!!custom})),
+    weightEntries: entries,
+    workoutHistory,
+    workoutSchedule,
+    nutritionProfile,
+    foodLog,
+    waterLog,
+    stepGoal,
+    stepEntries,
+    activityLog,
+  }), [habits,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,waterLog,stepGoal,stepEntries,activityLog]);
+
+  // Ao entrar, recupera os dados da conta. Se for a primeira sincronização,
+  // migra para a nuvem os registros já existentes neste navegador.
+  useEffect(() => {
+    let cancelled = false;
+    if (!authUser?.id || !isSupabaseConfigured) {
+      setCloudSyncReady(false);
+      setCloudSyncStatus('Entre na sua conta para sincronizar');
+      return;
+    }
+    setCloudSyncReady(false);
+    setCloudSyncStatus('Sincronizando seus dados...');
+    (async () => {
+      try {
+        const {data,error} = await supabase.from('user_app_data').select('data').eq('user_id',authUser.id).maybeSingle();
+        if (error) throw error;
+        if (cancelled) return;
+        if (data?.data && typeof data.data === 'object') {
+          const saved=data.data;
+          if (Array.isArray(saved.habits)) setHabits(saved.habits.map(item=>({...item,icon:initialHabits.find(h=>h.id===item.id)?.icon || Target})));
+          if (Array.isArray(saved.weightEntries)) setEntries(saved.weightEntries);
+          if (Array.isArray(saved.workoutHistory)) setWorkoutHistory(saved.workoutHistory);
+          if (Array.isArray(saved.workoutSchedule)) setWorkoutSchedule(saved.workoutSchedule);
+          if (saved.nutritionProfile && typeof saved.nutritionProfile==='object') {setNutritionProfile(saved.nutritionProfile);setProfileDraft(saved.nutritionProfile);}
+          if (Array.isArray(saved.foodLog)) setFoodLog(saved.foodLog);
+          if (Array.isArray(saved.waterLog)) setWaterLog(saved.waterLog);
+          if (Number.isFinite(saved.stepGoal)) setStepGoal(saved.stepGoal);
+          if (Array.isArray(saved.stepEntries)) setStepEntries(saved.stepEntries);
+          if (Array.isArray(saved.activityLog)) setActivityLog(saved.activityLog);
+          setCloudSyncStatus('Dados recuperados da nuvem');
+        } else {
+          const localSnapshot = {
+            habits: JSON.parse(localStorage.getItem('murcheifit-habits')||'null') || cloudData.habits,
+            weightEntries: JSON.parse(localStorage.getItem('murcheifit-weight-entries')||'null') || entries,
+            workoutHistory: JSON.parse(localStorage.getItem('murcheifit-workout-history')||'null') || workoutHistory,
+            workoutSchedule: JSON.parse(localStorage.getItem('murcheifit-workout-schedule')||'null') || workoutSchedule,
+            nutritionProfile: JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'null') || nutritionProfile,
+            foodLog: JSON.parse(localStorage.getItem('murcheifit-food-log')||'null') || foodLog,
+            waterLog: JSON.parse(localStorage.getItem('murcheifit-water-log')||'null') || waterLog,
+            stepGoal: Number(localStorage.getItem('murcheifit-step-goal')) || stepGoal,
+            stepEntries: JSON.parse(localStorage.getItem('murcheifit-step-entries')||'null') || stepEntries,
+            activityLog: JSON.parse(localStorage.getItem('murcheifit-activity-log')||'null') || activityLog,
+          };
+          const {error:saveError}=await supabase.from('user_app_data').upsert({user_id:authUser.id,data:localSnapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+          if (saveError) throw saveError;
+          if (!cancelled) setCloudSyncStatus('Dados deste dispositivo enviados para a nuvem');
+        }
+        if (!cancelled) setCloudSyncReady(true);
+      } catch(error) {
+        if (!cancelled) setCloudSyncStatus('Falha na sincronização: '+(error.message||'verifique a conexão'));
+      }
+    })();
+    return () => {cancelled=true;};
+  }, [authUser?.id]);
+
+  // Salva alterações automaticamente depois da primeira recuperação/migração.
+  useEffect(() => {
+    if (!authUser?.id || !cloudSyncReady) return;
+    const timer=window.setTimeout(async () => {
+      try {
+        const {error}=await supabase.from('user_app_data').upsert({user_id:authUser.id,data:cloudData,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+        if (error) throw error;
+        setCloudSyncStatus('Sincronizado agora');
+      } catch(error) {
+        setCloudSyncStatus('Não foi possível sincronizar: '+(error.message||'verifique a conexão'));
+      }
+    },900);
+    return () => window.clearTimeout(timer);
+  }, [authUser?.id,cloudSyncReady,cloudData]);
+
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -343,7 +427,7 @@ export default function App() {
           <button className="settings-tile" onClick={()=>setSettingsSection('sobre')}><span><Info/></span><strong>Sobre o aplicativo</strong><small>Criação, versão e direitos</small><ArrowRight/></button>
           <button className="settings-tile" onClick={()=>setSettingsSection('privacidade')}><span><ShieldCheck/></span><strong>Privacidade e segurança</strong><small>Dados, proteção e políticas</small><ArrowRight/></button>
         </div>
-        {settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Seus dados neste protótipo.</strong><br/>Registros atuais ficam no armazenamento local deste navegador. Para sincronização entre dispositivos e autenticação real, será necessário conectar um serviço seguro de contas.</p></div> :
+        {settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Sincronização da sua conta.</strong><br/>{authUser ? cloudSyncStatus : "Entre na sua conta para sincronizar seus registros com segurança."} Os dados pessoais são separados por usuário e protegidos pelas políticas de acesso do banco.</p></div> :
         settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><small>Plano {accountProfile.plan || 'Gratuito'}</small></div></div><button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button><button className="settings-text-button" onClick={async()=>{if(isSupabaseConfigured)await supabase.auth.signOut();setAccountProfile({name:'Visitante',email:'',phone:'',plan:'Gratuito'});localStorage.removeItem('murcheifit-account');sessionStorage.setItem('murcheifit-guest','1');setAuthScreen('');notify('Sessão encerrada.');}}>Sair desta conta local</button></div> :
         settingsSection==='sobre' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">IDENTIDADE</span><h3>Sobre o MurcheiFit</h3></div><Info/></div><p>MurcheiFit é um aplicativo de bem-estar, hábitos, alimentação e atividade física, criado para ajudar pessoas a organizar sua rotina e acompanhar sua evolução.</p><p><strong>Criação e desenvolvimento:</strong> projeto independente MurcheiFit, desenvolvido por seu criador no repositório oi-welcome-hub.</p><p><strong>Direitos autorais:</strong> © 2026 MurcheiFit. Os elementos originais do aplicativo são protegidos por direitos autorais. Marcas, bibliotecas e imagens de terceiros pertencem aos respectivos titulares.</p><p><strong>Versão:</strong> 1.0 · <strong>Plataforma:</strong> aplicativo web responsivo.</p><p className="activity-hint">O nome legal do responsável, CNPJ e endereço de contato devem ser preenchidos pelo proprietário antes da publicação comercial.</p></div> :
         <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">SEUS DIREITOS</span><h3>Privacidade e segurança</h3></div><ShieldCheck/></div><p>O protótipo armazena hábitos, peso e registros de atividades localmente no navegador. Esses dados não são sincronizados com uma conta nem enviados a um servidor por esta versão.</p><p><strong>Senhas:</strong> não digite senhas reais enquanto o serviço de autenticação não estiver configurado. O aplicativo ainda não envia códigos de verificação ou recuperação.</p><p><strong>LGPD:</strong> antes do lançamento, publique uma política completa com identificação do controlador, finalidade e base legal do tratamento, compartilhamentos, retenção, direitos do titular e canal para solicitações.</p><div className="legal-links"><button onClick={()=>setLegalSection(legalSection==='privacy'?'':'privacy')}><FileText size={16}/> Política de privacidade <ChevronDown size={15}/></button>{legalSection==='privacy'&&<p>Esta versão de demonstração guarda os registros no dispositivo do usuário. A versão final deverá informar todos os dados coletados, finalidades, fornecedores, prazos de retenção e procedimentos para acesso, correção e exclusão, conforme a LGPD.</p>}<button onClick={()=>setLegalSection(legalSection==='terms'?'':'terms')}><FileText size={16}/> Termos de uso <ChevronDown size={15}/></button>{legalSection==='terms'&&<p>O MurcheiFit oferece ferramentas informativas de organização e bem-estar, não substitui orientação médica, nutricional ou profissional de educação física. O usuário deve utilizar os recursos de forma responsável e respeitar as leis aplicáveis.</p>}</div><p className="activity-hint">Os textos acima são uma base inicial e precisam de revisão jurídica e complementação antes do lançamento.</p></div>}
