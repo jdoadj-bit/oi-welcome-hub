@@ -14,7 +14,14 @@ export default function App() {
     try {
       const saved = JSON.parse(localStorage.getItem('murcheifit-habits') || 'null');
       if (!Array.isArray(saved)) return initialHabits;
-      return initialHabits.map(h => ({ ...h, done: saved.find(item => item.id === h.id)?.done ?? h.done }));
+      const builtIn = initialHabits.map(h => {
+        const stored = saved.find(item => item.id === h.id);
+        return { ...h, done: stored?.done ?? h.done };
+      });
+      const custom = saved
+        .filter(item => !initialHabits.some(h => h.id === item.id) && typeof item.title === 'string')
+        .map(item => ({ ...item, icon: Target, custom: true }));
+      return [...builtIn, ...custom];
     } catch { return initialHabits; }
   });
   const [weight,setWeight] = useState('');
@@ -25,7 +32,7 @@ export default function App() {
     } catch { return []; }
   });
   useEffect(() => {
-    localStorage.setItem('murcheifit-habits', JSON.stringify(habits.map(({id,done}) => ({id,done}))));
+    localStorage.setItem('murcheifit-habits', JSON.stringify(habits.map(({id,title,detail,done,tag,custom}) => ({id,title,detail,done,tag,custom:!!custom}))));
   }, [habits]);
   useEffect(() => {
     localStorage.setItem('murcheifit-weight-entries', JSON.stringify(entries));
@@ -38,6 +45,17 @@ export default function App() {
   const latestWeight = entries.length ? entries[entries.length-1].value : null;
   const notify = (msg) => { setToast(msg); window.setTimeout(()=>setToast(''),2600); };
   const toggleHabit = id => setHabits(old=>old.map(h=>h.id===id?{...h,done:!h.done}:h));
+  const addCustomHabit = () => {
+    const title = window.prompt('Qual hábito você quer adicionar?');
+    if (!title || !title.trim()) return;
+    const cleanTitle = title.trim().slice(0,42);
+    setHabits(old => [...old, {
+      id: Date.now(), title: cleanTitle,
+      detail: 'Um pequeno passo no seu ritmo',
+      icon: Target, done: false, tag: 'Personalizado', custom: true
+    }]);
+    notify('Seu novo hábito foi adicionado!');
+  };
   const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
   const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Progresso',icon:TrendingDown}];
   return <div className="app-shell">
@@ -61,7 +79,7 @@ export default function App() {
         </section>
         <section className="lower-grid"><div className="panel habits-panel"><div className="panel-heading"><div><span className="eyebrow">PASSO A PASSO</span><h3>Seus hábitos de hoje</h3></div><button className="round-arrow" onClick={()=>setActiveTab('Hábitos')}><ArrowRight size={17}/></button></div><div className="habit-list">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="all-habits" onClick={()=>setActiveTab('Hábitos')}>Ver todos os hábitos <ArrowRight size={15}/></button></div>
         <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{week.map((day,i)=><div className="day-column" key={day.d}><div className="bar-wrap"><div className={'bar '+(i===5?'bar-highlight':'')} style={{height:day.v+'%'}}>{i===5&&<span>+</span>}</div></div><small>{day.d}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p><strong>Seu ritmo está valendo!</strong><br/>Cada movimento é uma conquista.</p></div></div></section>
-      </> : activeTab==='Hábitos' ? <section className="subpage"><div className="eyebrow"><Target size={15}/> CONSTRUA SUA ROTINA</div><h1>Pequenos hábitos,<br/><span>grandes conquistas.</span></h1><p className="sub-intro">Marque cada hábito conforme for concluindo. Sem cobrança, no seu tempo.</p><div className="habit-progress"><div><b>{completed} de {habits.length}</b><span>hábitos concluídos hoje</span></div><strong>{progress}%</strong></div><div className="panel full-habits">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="add-habit" onClick={()=>notify('Em breve você poderá criar hábitos personalizados!')}><Plus size={17}/> Criar hábito personalizado</button></section> : <section className="subpage"><div className="eyebrow"><TrendingDown size={15}/> SUA EVOLUÇÃO</div><h1>Olhe o quanto você <span>já caminhou.</span></h1><p className="sub-intro">Acompanhe seus registros e valorize cada avanço, por menor que pareça.</p><div className="stats-grid progress-cards"><article className="stat-card"><div className="stat-top"><span>Último registro</span><Scale size={18}/></div><div className="stat-value">{latestWeight?latestWeight.toLocaleString('pt-BR'):'—'} <small>kg</small></div><button className="inline-action" onClick={()=>setShowWeight(true)}>Registrar peso <Plus size={13}/></button></article><article className="stat-card"><div className="stat-top"><span>Hábitos de hoje</span><Check size={18}/></div><div className="stat-value">{progress}<small>%</small></div><div className="stat-foot">Consistência acima de tudo</div></article></div><div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Histórico de peso</h3></div><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Novo registro</button></div>{entries.length?entries.slice().reverse().map((e,i)=><div className="history-row" key={i}><span className="history-dot"/><span>{e.date}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<div className="empty-state"><span className="empty-icon"><Scale size={23}/></span><strong>Sua história começa aqui.</strong><p>Adicione seu primeiro registro para acompanhar sua evolução.</p><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Registrar peso</button></div>}</div></section>}
+      </> : activeTab==='Hábitos' ? <section className="subpage"><div className="eyebrow"><Target size={15}/> CONSTRUA SUA ROTINA</div><h1>Pequenos hábitos,<br/><span>grandes conquistas.</span></h1><p className="sub-intro">Marque cada hábito conforme for concluindo. Sem cobrança, no seu tempo.</p><div className="habit-progress"><div><b>{completed} de {habits.length}</b><span>hábitos concluídos hoje</span></div><strong>{progress}%</strong></div><div className="panel full-habits">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="add-habit" onClick={addCustomHabit}><Plus size={17}/> Criar hábito personalizado</button></section> : <section className="subpage"><div className="eyebrow"><TrendingDown size={15}/> SUA EVOLUÇÃO</div><h1>Olhe o quanto você <span>já caminhou.</span></h1><p className="sub-intro">Acompanhe seus registros e valorize cada avanço, por menor que pareça.</p><div className="stats-grid progress-cards"><article className="stat-card"><div className="stat-top"><span>Último registro</span><Scale size={18}/></div><div className="stat-value">{latestWeight?latestWeight.toLocaleString('pt-BR'):'—'} <small>kg</small></div><button className="inline-action" onClick={()=>setShowWeight(true)}>Registrar peso <Plus size={13}/></button></article><article className="stat-card"><div className="stat-top"><span>Hábitos de hoje</span><Check size={18}/></div><div className="stat-value">{progress}<small>%</small></div><div className="stat-foot">Consistência acima de tudo</div></article></div><div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Histórico de peso</h3></div><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Novo registro</button></div>{entries.length?entries.slice().reverse().map((e,i)=><div className="history-row" key={i}><span className="history-dot"/><span>{e.date}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<div className="empty-state"><span className="empty-icon"><Scale size={23}/></span><strong>Sua história começa aqui.</strong><p>Adicione seu primeiro registro para acompanhar sua evolução.</p><button className="primary-small" onClick={()=>setShowWeight(true)}><Plus size={15}/> Registrar peso</button></div>}</div></section>}
       <footer className="footer"><span>© 2026 MurcheiFit</span><span>Feito com cuidado, para sua jornada. <Heart size={13} fill="currentColor"/></span><span>Seu ritmo é o ritmo certo.</span></footer>
     </main>
     <nav className="mobile-nav">{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'selected':''} onClick={()=>setActiveTab(label)}><Icon size={20}/><span>{label}</span></button>)}</nav>
