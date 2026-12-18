@@ -386,7 +386,7 @@ export default function App() {
     setCloudSyncStatus('Sincronizando seus dados...');
     if (localStorage.getItem('murcheifit-data-owner') && localStorage.getItem('murcheifit-data-owner') !== authUser.id) {
       setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
-      setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setWaterLog([]);
+      setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
       setStepGoal(7000); setStepEntries([]); setActivityLog([]);
     }
     (async () => {
@@ -416,7 +416,7 @@ export default function App() {
           const belongsToAnotherAccount=Boolean(localOwner && localOwner!==authUser.id);
           if (belongsToAnotherAccount) {
             setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
-            setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setWaterLog([]);
+            setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
             setStepGoal(7000); setStepEntries([]); setActivityLog([]);
           }
           const localSnapshot = belongsToAnotherAccount ? {
