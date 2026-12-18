@@ -179,3 +179,39 @@
 :root[data-theme="aurora"] .modal input{background:#091c20;color:#eafffb;border-color:#2d6262}
 :root[data-theme="aurora"] .theme-option.chosen{border-color:#35c9b2;box-shadow:0 0 0 3px #35c9b21a}
 :root[data-theme="aurora"] .theme-check,:root[data-theme="aurora"] .theme-tip{color:#35c9b2}
+
+
+/* Atividades: passos, caminhadas e bicicleta */
+.activity-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 14px}
+.activity-stats .stat-card{min-width:0}
+.activity-stats .stat-value{font-size:25px}
+.activity-stats .stat-value small{font-size:10px}
+.step-panel,.activity-form-panel,.activity-history{margin-bottom:14px}
+.activity-label{display:block;margin:12px 0 7px;color:var(--muted);font-size:10px;font-weight:700}
+.step-goal-row{display:flex;align-items:center;gap:10px;max-width:300px}
+.step-goal-row input,.activity-page input{width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface2);color:var(--white);font:600 12px 'DM Sans';outline:none}
+.step-goal-row input{max-width:170px}
+.step-goal-row span{font-size:10px;color:var(--muted)}
+.step-entry-form{margin-top:12px}
+.activity-form-row{display:flex;gap:9px;max-width:420px}
+.activity-form-row input{flex:1}
+.activity-hint{font-size:9px;line-height:1.65;color:var(--muted);margin:12px 0 0}
+.activity-type-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.activity-type{min-height:76px;display:grid;justify-items:center;align-content:center;gap:7px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--muted);font-size:10px}
+.activity-type strong{font-size:10px}
+.activity-type.selected{border-color:var(--purple);background:color-mix(in srgb,var(--purple) 14%,var(--surface));color:var(--purple)}
+.activity-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+.activity-submit{margin-top:14px}
+.activity-history-row{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid var(--line)}
+.activity-history-icon{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--purple) 14%,var(--surface));color:var(--purple)}
+.activity-history-row>div{display:grid;gap:4px;flex:1;min-width:0}
+.activity-history-row strong{font-size:11px;color:var(--white)}
+.activity-history-row small{font-size:9px;color:var(--muted);line-height:1.5}
+.activity-history-row>button{width:30px;height:30px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);color:var(--orange);display:grid;place-items:center}
+:root[data-theme="day"] .activity-page input{background:#faf8fc;color:#292333;border-color:#d9cde2}
+:root[data-theme="day"] .activity-type{background:#faf8fc}
+:root[data-theme="aurora"] .activity-page input{background:#091c20;color:#eafffb;border-color:#2d6262}
+:root[data-theme="aurora"] .activity-type{background:#10272c;border-color:#245058}
+@media(max-width:760px){.activity-stats{grid-template-columns:1fr 1fr;gap:9px}.activity-stats .stat-card:first-child{grid-column:span 2}.activity-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-form-row{max-width:none}}
+@media(max-width:420px){.activity-fields{grid-template-columns:1fr}.activity-stats .stat-value{font-size:22px}.step-goal-row{max-width:none}}
+@media(max-width:760px){.mobile-nav{overflow-x:auto;justify-content:flex-start}.mobile-nav button{flex:0 0 76px}}
