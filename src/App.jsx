@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Waves, X } from 'lucide-react';
+import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 
 const initialHabits = [
   { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: true, tag: '8 copos' },
@@ -16,6 +16,27 @@ const workoutTypes = [
   { id: 'conditioning', label: 'Condicionamento', description: 'Circuito de baixo impacto e resistência.' },
 ];
 const workoutLevels = ['Iniciante', 'Intermediário', 'Avançado'];
+
+const mealCategories = ['Todas', 'Café da manhã', 'Almoço', 'Lanche', 'Jantar'];
+const mealSuggestions = [
+  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'1 tigela média',calories:290,detail:'Fibras e proteína para começar o dia.'},
+  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'2 ovos + 2 fatias',calories:310,detail:'Proteínas e carboidratos para energia.'},
+  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'1 unidade média',calories:270,detail:'Opção simples; acrescente fruta se desejar.'},
+  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'120 g + 4 colheres + 1 concha',calories:520,detail:'Refeição completa com proteína e fibras.'},
+  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'120 g + 1 batata média + legumes',calories:460,detail:'Proteína, vegetais e fonte de energia.'},
+  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'1 prato médio',calories:430,detail:'Alternativa vegetal rica em fibras.'},
+  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'1 pote + 1 fruta',calories:180,detail:'Lanche prático com fibras e proteína.'},
+  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'1 banana + 1 colher',calories:210,detail:'Combinação energética e saciante.'},
+  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'1 unidade média',calories:260,detail:'Proteína e fibras em uma opção rápida.'},
+  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'2 ovos + legumes',calories:300,detail:'Refeição leve, com proteína e vegetais.'},
+  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'1 prato fundo',calories:320,detail:'Opção reconfortante e rica em vegetais.'},
+  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'1 tigela média',calories:390,detail:'Proteínas vegetais e fibras.'},
+];
+const todayKey = () => {
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+
 const workoutLibrary = {
   full: {
     Iniciante: [['Agachamento livre','2 x 10','60–90 s'],['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Elevação pélvica','2 x 12','60 s'],['Prancha apoiada','2 x 20 s','45–60 s']],
@@ -72,10 +93,12 @@ export default function App() {
   const [activeTab,setActiveTab] = useState('Início');
   const [workoutType,setWorkoutType] = useState('full');
   const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
+  const [mealCategory,setMealCategory] = useState('Todas');
+  const [foodLog,setFoodLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-food-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
   const [toast,setToast] = useState('');
   const completed = habits.filter(h=>h.done).length;
   const progress = Math.round(completed/habits.length*100);
-  const latestWeight = entries.length ? entries[entries.length-1].value : null;
+  const latestWeight = entries.length ? entries[entries.length-1].value : null;\n  const todayMeals = foodLog.filter(item=>item.date===todayKey());\n  const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);\n  const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };\n  const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
   const notify = (msg) => { setToast(msg); window.setTimeout(()=>setToast(''),2600); };
   const toggleHabit = id => setHabits(old=>old.map(h=>h.id===id?{...h,done:!h.done}:h));
   const addCustomHabit = () => {
@@ -90,7 +113,7 @@ export default function App() {
     notify('Seu novo hábito foi adicionado!');
   };
   const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Progresso',icon:TrendingDown}];
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Progresso',icon:TrendingDown}];
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -112,7 +135,26 @@ export default function App() {
         </section>
         <section className="lower-grid"><div className="panel habits-panel"><div className="panel-heading"><div><span className="eyebrow">PASSO A PASSO</span><h3>Seus hábitos de hoje</h3></div><button className="round-arrow" onClick={()=>setActiveTab('Hábitos')}><ArrowRight size={17}/></button></div><div className="habit-list">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="all-habits" onClick={()=>setActiveTab('Hábitos')}>Ver todos os hábitos <ArrowRight size={15}/></button></div>
         <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{week.map((day,i)=><div className="day-column" key={day.d}><div className="bar-wrap"><div className={'bar '+(i===5?'bar-highlight':'')} style={{height:day.v+'%'}}>{i===5&&<span>+</span>}</div></div><small>{day.d}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p><strong>Seu ritmo está valendo!</strong><br/>Cada movimento é uma conquista.</p></div></div></section>
-      </> : activeTab==='Treinos' ? <section className="subpage workout-page">
+      </> : activeTab==='Alimentação' ? <section className="subpage nutrition-page">
+        <div className="eyebrow"><Utensils size={15}/> ALIMENTAÇÃO COM EQUILÍBRIO</div>
+        <h1>Boas escolhas, <span>sem complicação.</span></h1>
+        <p className="sub-intro">Explore ideias de refeições, veja estimativas de calorias por porção e registre o que comeu ao longo do dia.</p>
+        <div className="calorie-summary panel">
+          <div><span className="eyebrow">CONSUMO REGISTRADO HOJE</span><div className="calorie-total">{caloriesToday.toLocaleString('pt-BR')} <small>kcal</small></div><p>{todayMeals.length} {todayMeals.length===1?'item registrado':'itens registrados'} hoje</p></div>
+          <span className="calorie-icon"><Flame size={25}/></span>
+        </div>
+        <div className="nutrition-disclaimer"><Heart size={16}/><p>As calorias são estimativas e variam conforme marcas, preparo e tamanho das porções. Este diário registra o que você adicionar; não define uma meta calórica nem substitui orientação de nutricionista.</p></div>
+        <div className="panel meal-library">
+          <div className="panel-heading"><div><span className="eyebrow">IDEIAS PARA SUAS REFEIÇÕES</span><h3>Escolha o que combina com você</h3></div></div>
+          <div className="meal-categories">{mealCategories.map(category=><button key={category} className={mealCategory===category?'meal-category active':'meal-category'} onClick={()=>setMealCategory(category)}>{category}</button>)}</div>
+          <div className="meal-grid">{mealSuggestions.filter(meal=>mealCategory==='Todas'||meal.category===mealCategory).map(meal=><article className="meal-card" key={meal.id}><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
+        </div>
+        <div className="panel food-diary">
+          <div className="panel-heading"><div><span className="eyebrow">SEU DIÁRIO</span><h3>O que você consumiu hoje</h3></div><span className="week-badge">{caloriesToday.toLocaleString('pt-BR')} kcal</span></div>
+          {todayMeals.length ? todayMeals.map(item=><div className="diary-row" key={item.logId}><div><strong>{item.name}</strong><small>{item.category} · {item.portion}</small></div><b>{item.calories} kcal</b><button onClick={()=>removeMeal(item.logId)} aria-label={'Remover '+item.name}><Trash2 size={15}/></button></div>) : <div className="diary-empty"><Utensils size={22}/><strong>Seu diário está vazio.</strong><span>Adicione uma refeição acima para começar a acompanhar.</span></div>}
+        </div>
+        <p className="workout-disclaimer">As sugestões são exemplos gerais, não uma dieta individualizada. Necessidades nutricionais variam conforme idade, rotina, saúde, preferências e objetivos. Para um plano adequado, procure um nutricionista, especialmente se tiver alguma condição de saúde, estiver grávida ou tiver histórico de transtorno alimentar.</p>
+      </section> : activeTab==='Treinos' ? <section className="subpage workout-page">
         <div className="eyebrow"><Dumbbell size={15}/> TREINE NO SEU RITMO</div>
         <h1>Seu próximo treino <span>começa aqui.</span></h1>
         <p className="sub-intro">Escolha o tipo de treino e seu nível. Use as sugestões como ponto de partida e ajuste cargas e movimentos com orientação profissional.</p>
