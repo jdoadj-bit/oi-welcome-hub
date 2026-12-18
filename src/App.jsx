@@ -181,7 +181,7 @@ export default function App() {
         setAccountProfile(profile);localStorage.setItem('murcheifit-account',JSON.stringify(profile));setAuthScreen('');sessionStorage.removeItem('murcheifit-guest');notify('Login realizado com sucesso!');
       } else if(authMode==='register'){
         if(authPassword.length<8)throw new Error('Use uma senha com pelo menos 8 caracteres.');
-        result=authMethod==='email'?await supabase.auth.signUp({email:identifier,password:authPassword,options:{data:{full_name:authName}}}):await supabase.auth.signUp({phone:identifier,password:authPassword,options:{data:{full_name:authName}}});
+        result=authMethod==='email'?await supabase.auth.signUp({email:identifier,password:authPassword,options:{data:{full_name:authName},emailRedirectTo:window.location.origin+import.meta.env.BASE_URL}}):await supabase.auth.signUp({phone:identifier,password:authPassword,options:{data:{full_name:authName}}});
         if(result.error)throw result.error;
         setAuthMode('verify');setAuthNotice('Código enviado. Confira seu e-mail ou SMS e informe o código abaixo.');
       } else if(authMode==='recover'){
