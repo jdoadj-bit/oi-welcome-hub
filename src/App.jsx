@@ -32,6 +32,13 @@ const mealSuggestions = [
   {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'1 prato fundo',calories:320,detail:'Opção reconfortante e rica em vegetais.'},
   {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'1 tigela média',calories:390,detail:'Proteínas vegetais e fibras.'},
 ];
+
+const subscriptionPlans = [
+  {id:'free',name:'Gratuito',price:'R$ 0',tag:'Para começar',description:'O essencial para criar constância sem pagar.',features:['Hábitos diários e acompanhamento básico','Biblioteca de treinos por nível','Sugestões de refeições e diário de calorias','Registro de peso no dispositivo','Acesso às funções essenciais'],highlight:false},
+  {id:'pro',name:'Pro',price:'Preço em breve',tag:'Mais completo',description:'Mais organização e personalização para sua rotina.',features:['Tudo do Gratuito','Planejador semanal de refeições e treinos','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios semanais de evolução','Histórico e comparativos avançados'],highlight:true},
+  {id:'ultra',name:'Ultra',price:'Preço em breve',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
+];
+
 const todayKey = () => {
   const d = new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -91,6 +98,7 @@ export default function App() {
   }, [entries]);
   const [showWeight,setShowWeight] = useState(false);
   const [activeTab,setActiveTab] = useState('Início');
+  const [billingCycle,setBillingCycle] = useState('Mensal');
   const [workoutType,setWorkoutType] = useState('full');
   const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
   const [mealCategory,setMealCategory] = useState('Todas');
@@ -113,7 +121,7 @@ export default function App() {
     notify('Seu novo hábito foi adicionado!');
   };
   const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Progresso',icon:TrendingDown}];
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Progresso',icon:TrendingDown}];
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -154,6 +162,20 @@ export default function App() {
           {todayMeals.length ? todayMeals.map(item=><div className="diary-row" key={item.logId}><div><strong>{item.name}</strong><small>{item.category} · {item.portion}</small></div><b>{item.calories} kcal</b><button onClick={()=>removeMeal(item.logId)} aria-label={'Remover '+item.name}><Trash2 size={15}/></button></div>) : <div className="diary-empty"><Utensils size={22}/><strong>Seu diário está vazio.</strong><span>Adicione uma refeição acima para começar a acompanhar.</span></div>}
         </div>
         <p className="workout-disclaimer">As sugestões são exemplos gerais, não uma dieta individualizada. Necessidades nutricionais variam conforme idade, rotina, saúde, preferências e objetivos. Para um plano adequado, procure um nutricionista, especialmente se tiver alguma condição de saúde, estiver grávida ou tiver histórico de transtorno alimentar.</p>
+      </section> : activeTab==='Planos' ? <section className="subpage plans-page">
+        <div className="eyebrow"><Sparkles size={15}/> ESCOLHA SUA JORNADA</div>
+        <h1>Seu progresso merece <span>o plano certo.</span></h1>
+        <p className="sub-intro">Comece grátis e evolua quando quiser. Os recursos pagos serão liberados após a integração segura das assinaturas.</p>
+        <div className="billing-toggle" aria-label="Periodicidade de cobrança"><button className={billingCycle==='Mensal'?'active':''} onClick={()=>setBillingCycle('Mensal')}>Mensal</button><button className={billingCycle==='Anual'?'active':''} onClick={()=>setBillingCycle('Anual')}>Anual</button></div>
+        <div className="plans-grid">{subscriptionPlans.map(plan=><article className={'plan-card '+(plan.highlight?'plan-featured':'')} key={plan.id}>
+          <span className="plan-tag">{plan.tag}</span><h3>{plan.name}</h3><p>{plan.description}</p>
+          <div className="plan-price">{plan.price}<small>{plan.id==='free'?'':' · '+billingCycle.toLowerCase()}</small></div>
+          <div className="plan-divider"/>
+          <strong className="plan-includes">O que está incluído</strong>
+          <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/><span>{feature}</span></li>)}</ul>
+          <button className={plan.id==='free'?'plan-cta current':'plan-cta'} onClick={()=>plan.id==='free'?notify('Você já pode aproveitar o plano Gratuito!'):notify('A assinatura '+plan.name+' estará disponível assim que o pagamento for integrado.')}>{plan.id==='free'?'Plano atual':'Quero conhecer o '+plan.name}</button>
+        </article>)}</div>
+        <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores e cobrança mensal/anual serão definidos antes da abertura das assinaturas.</p></div>
       </section> : activeTab==='Treinos' ? <section className="subpage workout-page">
         <div className="eyebrow"><Dumbbell size={15}/> TREINE NO SEU RITMO</div>
         <h1>Seu próximo treino <span>começa aqui.</span></h1>
