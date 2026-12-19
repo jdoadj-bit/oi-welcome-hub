@@ -74,6 +74,12 @@ const subscriptionPlans = [
   {id:'ultra',name:'Ultra',monthlyPrice:'R$ 59,90',semiannualPrice:'R$ 329,90',semiannualEquivalent:'R$ 54,98/mês',annualPrice:'R$ 599,90',annualEquivalent:'R$ 49,99/mês',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
 ];
 
+// Chaves do navegador que guardam dados pessoais. São apagadas ao sair da
+// conta, ao excluir a conta ou quando o visitante limpa os dados do aparelho.
+// Preferências (tema, "manter conectado", contas recentes) são mantidas.
+const personalDataKeys = ['murcheifit-habits','murcheifit-weight-entries','murcheifit-workout-schedule','murcheifit-workout-history','murcheifit-nutrition-profile','murcheifit-meal-plan','murcheifit-food-log','murcheifit-water-log','murcheifit-step-goal','murcheifit-step-entries','murcheifit-activity-log','murcheifit-activity-weight','murcheifit-data-owner','murcheifit-account'];
+const guestProfile = {name:'Visitante',email:'',phone:'',plan:'Gratuito'};
+
 const todayKey = () => {
   const d = new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -1096,7 +1102,11 @@ export default function App() {
   const [authUser,setAuthUser] = useState(null);
   const [cloudSyncStatus,setCloudSyncStatus] = useState('Aguardando login');
   const [cloudSyncReady,setCloudSyncReady] = useState(false);
-  const [accountProfile,setAccountProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-account') || 'null') || {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } catch { return {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } });
+  // O plano exibido nunca é lido do navegador: começa como Gratuito e só muda
+  // pela consulta get_my_plan() no Supabase (ver supabase/security-plans.sql).
+  const [accountProfile,setAccountProfile] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-account') || 'null'); return saved ? {...guestProfile,...saved,plan:'Gratuito'} : guestProfile; } catch { return guestProfile; } });
+  const [deleteConfirmText,setDeleteConfirmText] = useState('');
+  const [accountActionBusy,setAccountActionBusy] = useState(false);
   const [settingsSection,setSettingsSection] = useState('principal');
   const [appTheme,setAppTheme] = useState(() => { const saved=localStorage.getItem('murcheifit-theme'); return ['night','day','aurora'].includes(saved)?saved:'night'; });
   useEffect(() => {
@@ -1105,7 +1115,7 @@ export default function App() {
       if (data.session?.user) {
         setAuthUser(data.session.user);
         const user=data.session.user;
-        const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:accountProfile.plan || 'Gratuito'};
+        const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:'Gratuito'};
         setAccountProfile(profile); localStorage.setItem('murcheifit-account',JSON.stringify(profile));
         rememberLoginAccount(user);
         setAuthScreen('');
@@ -1428,6 +1438,79 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [authUser?.id,cloudSyncReady,cloudData]);
 
+  // Consulta o plano vigente no servidor sempre que a conta muda.
+  useEffect(() => {
+    let cancelled=false;
+    if (!authUser?.id || !isSupabaseConfigured) { setAccountProfile(old=>old.plan==='Gratuito'?old:{...old,plan:'Gratuito'}); return; }
+    (async () => {
+      try {
+        const {data,error}=await supabase.rpc('get_my_plan');
+        if (error) throw error;
+        const plan=['Básico','Pro','Ultra'].includes(data)?data:'Gratuito';
+        if (!cancelled) setAccountProfile(old=>({...old,plan}));
+      } catch {
+        // Sem a função no banco (ou offline), o app permanece no Gratuito.
+        if (!cancelled) setAccountProfile(old=>({...old,plan:'Gratuito'}));
+      }
+    })();
+    return () => {cancelled=true;};
+  }, [authUser?.id]);
+
+  // Apaga os dados pessoais deste navegador e volta ao estado inicial.
+  // Deve ser chamada só depois de authUser ser limpo, para que o salvamento
+  // automático não envie dados vazios para a nuvem.
+  const clearLocalPersonalData = () => {
+    personalDataKeys.forEach(key => { try { localStorage.removeItem(key); } catch {} });
+    setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
+    setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
+    setStepGoal(7000); setStepEntries([]); setActivityLog([]); setActivityWeight('');
+  };
+  const finishSignedOut = (message) => {
+    setCloudSyncReady(false); setAuthUser(null);
+    clearLocalPersonalData();
+    setAccountProfile(guestProfile); setDeleteConfirmText('');
+    sessionStorage.removeItem('murcheifit-guest');
+    setAuthMode('login'); setAuthIdentifier(''); setAuthPassword(''); setAuthNotice(''); setAuthScreen('login');
+    notify(message);
+  };
+  const signOutAccount = async () => {
+    if (accountActionBusy) return;
+    setAccountActionBusy(true);
+    try {
+      if (isSupabaseConfigured && authUser?.id) {
+        // Garante que as últimas alterações estejam na nuvem antes de limpar o aparelho.
+        if (cloudSyncReady) {
+          const {error:saveError}=await supabase.from('user_app_data').upsert({user_id:authUser.id,data:cloudData,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+          if (saveError && !window.confirm('Não foi possível salvar suas últimas alterações na nuvem. Se sair agora, elas serão perdidas neste aparelho. Deseja sair mesmo assim?')) return;
+        } else if (!window.confirm('Seus dados ainda não foram sincronizados com a nuvem. Se sair agora, as alterações feitas neste aparelho serão perdidas. Deseja sair mesmo assim?')) return;
+        const {error}=await supabase.auth.signOut();
+        if (error) throw error;
+      }
+      finishSignedOut('Você saiu da sua conta e os dados deste aparelho foram removidos.');
+    } catch(error) {
+      notify(error.message || 'Não foi possível sair da conta. Tente novamente.');
+    } finally { setAccountActionBusy(false); }
+  };
+  const deleteAccount = async () => {
+    if (accountActionBusy || deleteConfirmText.trim().toUpperCase()!=='EXCLUIR' || !authUser?.id) return;
+    if (!window.confirm('Excluir sua conta apaga definitivamente seu login e todos os seus registros na nuvem. Essa ação não pode ser desfeita. Continuar?')) return;
+    setAccountActionBusy(true);
+    try {
+      const {data,error}=await supabase.functions.invoke('delete-account',{method:'POST'});
+      if (error || !data?.deleted) throw error || new Error('Resposta inesperada do servidor.');
+      await supabase.auth.signOut({scope:'local'}).catch(()=>{});
+      setSavedLoginAccounts(current=>{const identifier=(authUser.email||authUser.phone||'').toLowerCase();const next=current.filter(item=>item.identifier.toLowerCase()!==identifier);localStorage.setItem('murcheifit-login-accounts',JSON.stringify(next));return next;});
+      finishSignedOut('Sua conta e seus dados foram excluídos.');
+    } catch {
+      notify('Não foi possível excluir a conta agora. Tente novamente mais tarde ou fale com o suporte.');
+    } finally { setAccountActionBusy(false); }
+  };
+  const clearGuestData = () => {
+    if (!window.confirm('Apagar todos os registros salvos neste aparelho (hábitos, peso, treinos, alimentação e atividades)? Essa ação não pode ser desfeita.')) return;
+    clearLocalPersonalData();
+    notify('Os dados deste aparelho foram apagados.');
+  };
+
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
@@ -1449,7 +1532,17 @@ export default function App() {
           <button className="settings-tile" onClick={()=>setSettingsSection('privacidade')}><span><ShieldCheck/></span><strong>Privacidade e segurança</strong><small>Dados, proteção e políticas</small><ArrowRight/></button>
         </div>
         {settingsSection==='temas' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERSONALIZAÇÃO</span><h3>Temas do aplicativo</h3></div><Palette/></div><p>Escolha a aparência que combina com você. A alteração é aplicada imediatamente e fica salva neste dispositivo.</p><div className="theme-options"><button type="button" className={'theme-option '+(appTheme==='day'?'chosen':'')} onClick={()=>setAppTheme('day')}><span className="theme-swatch day-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema claro</strong><small>Visual claro, suave e confortável durante o dia.</small></span>{appTheme==='day'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='night'?'chosen':'')} onClick={()=>setAppTheme('night')}><span className="theme-swatch night-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema noturno</strong><small>Fundo escuro com detalhes roxos e laranja.</small></span>{appTheme==='night'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='aurora'?'chosen':'')} onClick={()=>setAppTheme('aurora')}><span className="theme-swatch aurora-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema aurora</strong><small>Tons verde-água e azul para uma experiência diferente.</small></span>{appTheme==='aurora'&&<Check className="theme-check" size={20}/>}</button></div><div className="theme-tip"><Sparkles size={18}/><p><strong>Personalize quando quiser.</strong> Você pode voltar a esta aba e trocar de tema a qualquer momento.</p></div></div>  : settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Sincronização da sua conta.</strong><br/>{authUser ? cloudSyncStatus : "Entre na sua conta para sincronizar seus registros com segurança."} Os dados pessoais são separados por usuário e protegidos pelas políticas de acesso do banco.</p></div> :
-        settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><small>Plano {accountProfile.plan || 'Gratuito'}</small></div></div><button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button><button className="settings-text-button" onClick={async()=>{try{if(isSupabaseConfigured){const {error}=await supabase.auth.signOut();if(error)throw error;}setAuthUser(null);setAccountProfile({name:'Visitante',email:'',phone:'',plan:'Gratuito'});localStorage.removeItem('murcheifit-account');sessionStorage.removeItem('murcheifit-guest');setAuthMode('login');setAuthIdentifier('');setAuthPassword('');setAuthNotice('');setAuthScreen('login');notify('Você saiu da sua conta. Entre novamente para continuar.');}catch(error){notify(error.message||'Não foi possível sair da conta. Tente novamente.');}}}>Sair desta conta local</button></div> :
+        settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><small>Plano {accountProfile.plan || 'Gratuito'}</small></div></div>
+          {authUser ? <>
+            <button className="settings-text-button" disabled={accountActionBusy} onClick={signOutAccount}>{accountActionBusy?'Aguarde...':'Sair da conta'}</button>
+            <p className="activity-hint">Ao sair, seus registros continuam salvos na sua conta e são removidos deste aparelho.</p>
+            <div className="danger-zone"><strong><Trash2 size={15}/> Excluir conta</strong><p>Apaga definitivamente seu login e todos os seus registros (hábitos, peso, treinos, alimentação, atividades e assinaturas vinculadas). Essa ação não pode ser desfeita.</p><label htmlFor="delete-confirm">Digite EXCLUIR para confirmar</label><input id="delete-confirm" value={deleteConfirmText} onChange={e=>setDeleteConfirmText(e.target.value)} autoComplete="off" placeholder="EXCLUIR"/><button type="button" className="danger-button" disabled={accountActionBusy || deleteConfirmText.trim().toUpperCase()!=='EXCLUIR'} onClick={deleteAccount}>Excluir minha conta definitivamente</button></div>
+          </> : <>
+            <button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button>
+            <p className="activity-hint">No modo visitante, seus registros ficam apenas neste aparelho.</p>
+            <button className="settings-text-button" onClick={clearGuestData}>Apagar dados deste aparelho</button>
+          </>}
+        </div> :
         settingsSection==='sobre' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">IDENTIDADE</span><h3>Sobre o MurcheiFit</h3></div><Info/></div><p>MurcheiFit é um aplicativo de bem-estar, hábitos, alimentação e atividade física, criado para ajudar pessoas a organizar sua rotina e acompanhar sua evolução.</p><p><strong>Criação e desenvolvimento:</strong> projeto independente MurcheiFit, desenvolvido por seu criador no repositório oi-welcome-hub.</p><p><strong>Direitos autorais:</strong> © 2026 MurcheiFit. Os elementos originais do aplicativo são protegidos por direitos autorais. Marcas, bibliotecas e imagens de terceiros pertencem aos respectivos titulares.</p><p><strong>Versão:</strong> 1.0 · <strong>Plataforma:</strong> aplicativo web responsivo.</p><p className="activity-hint">O nome legal do responsável, CNPJ e endereço de contato devem ser preenchidos pelo proprietário antes da publicação comercial.</p></div> :
         <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">SEUS DIREITOS</span><h3>Privacidade e segurança</h3></div><ShieldCheck/></div><p>Hábitos, peso, treinos, alimentação, hidratação, passos e atividades podem ser sincronizados com a conta autenticada no Supabase. O acesso aos registros é limitado ao próprio usuário por políticas de segurança no banco (RLS).</p><p><strong>Senhas:</strong> as senhas são gerenciadas pelo Supabase Auth e não são armazenadas nos registros de dados do aplicativo.</p><p><strong>LGPD:</strong> antes do lançamento, publique uma política completa com identificação do controlador, finalidade e base legal do tratamento, compartilhamentos, retenção, direitos do titular e canal para solicitações.</p><div className="legal-links"><button onClick={()=>setLegalSection(legalSection==='privacy'?'':'privacy')}><FileText size={16}/> Política de privacidade <ChevronDown size={15}/></button>{legalSection==='privacy'&&<p>Esta versão de demonstração guarda os registros no dispositivo do usuário. A versão final deverá informar todos os dados coletados, finalidades, fornecedores, prazos de retenção e procedimentos para acesso, correção e exclusão, conforme a LGPD.</p>}<button onClick={()=>setLegalSection(legalSection==='terms'?'':'terms')}><FileText size={16}/> Termos de uso <ChevronDown size={15}/></button>{legalSection==='terms'&&<p>O MurcheiFit oferece ferramentas informativas de organização e bem-estar, não substitui orientação médica, nutricional ou profissional de educação física. O usuário deve utilizar os recursos de forma responsável e respeitar as leis aplicáveis.</p>}</div><p className="activity-hint">Os textos acima são uma base inicial e precisam de revisão jurídica e complementação antes do lançamento.</p></div>}
       </section> : activeTab==='Início' ? <>
