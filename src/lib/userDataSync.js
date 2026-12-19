@@ -4,11 +4,11 @@ import { supabase } from './supabase.js';
 export async function loadUserAppData(userId) {
   const { data, error } = await supabase
     .from('user_app_data')
-    .select('data')
+    .select('data, updated_at')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
-  return data?.data ?? null;
+  return data ? { data: data.data ?? null, updatedAt: data.updated_at ? Date.parse(data.updated_at) : 0 } : null;
 }
 
 export async function saveUserAppData(userId, data) {

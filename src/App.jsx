@@ -1,14 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured, setRememberSession } from './lib/supabase.js';
-import { Lock, Palette, Activity, Apple, Bike, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
+import { loadUserAppData, saveUserAppData } from './lib/userDataSync.js';
+import { todayKey, addDaysKey, normalizeWeightEntries, sortWeightEntries, formatIsoDate } from './lib/dates.js';
+import { normalizeHabitDay, updateHabitLog, computeStreak, computeBestStreak } from './lib/habits.js';
+import { calculateTargets, waterGoalFor } from './lib/nutrition.js';
+import { canAccessProgram, canUseFeature, planIncludes, PAYMENTS_ACTIVE } from './lib/entitlements.js';
+import { exclusiveWorkoutPrograms } from './data/exclusivePrograms.js';
+import PlanBadge from './components/PlanBadge.jsx';
+import RestTimer from './components/RestTimer.jsx';
+import Celebration from './components/Celebration.jsx';
+import CountUp from './components/CountUp.jsx';
+import { Users, Gem, Star, Menu, Pencil, Lock, Palette, Activity, Apple, Bike, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
+// A Comunidade é carregada só quando a aba é aberta (deixa o app inicial mais leve).
+const Community = lazy(() => import('./components/Community.jsx'));
+const PlanPerks = lazy(() => import('./components/PlanPerks.jsx'));
+import { themeAllowed } from './lib/planPerks.js';
 
 const initialHabits = [
-  { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: true, tag: '8 copos' },
+  { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: false, tag: '8 copos' },
   { id: 2, title: 'Movimentar o corpo', detail: 'Uma caminhada já conta!', icon: Footprints, done: false, tag: '20 min' },
   { id: 3, title: 'Comer com atenção', detail: 'Respeite sua fome e saciedade', icon: Apple, done: false, tag: 'Hoje' },
-  { id: 4, title: 'Ter um momento seu', detail: 'Pausa também é progresso', icon: Heart, done: true, tag: '10 min' },
+  { id: 4, title: 'Ter um momento seu', detail: 'Pausa também é progresso', icon: Heart, done: false, tag: '10 min' },
 ];
-const week = [{d:'SEG',v:35},{d:'TER',v:62},{d:'QUA',v:48},{d:'QUI',v:82},{d:'SEX',v:56},{d:'SÁB',v:94},{d:'DOM',v:22}];
 
 const workoutTypes = [
   { id: 'full', label: 'Corpo inteiro', description: 'Treino equilibrado para o corpo todo.' },
@@ -54,57 +67,33 @@ const workoutOptions = {
 
 const mealCategories = ['Todas', 'Café da manhã', 'Almoço', 'Lanche', 'Jantar'];
 const mealSuggestions = [
-  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Aveia em flocos',30],['Banana',80],['Iogurte natural',170]],calories:290,detail:'Fibras e proteína para começar o dia.',image:'https://www.arise-app.com/images/dishes/es/yogur-con-platano-y-avena-wdk5qd.webp'},
-  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Pão integral',50],['Tomate',50]],calories:310,detail:'Proteínas e carboidratos para energia.',image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=85'},
-  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Goma de tapioca',60],['Queijo branco',50],['Fruta à escolha',100]],calories:270,detail:'Opção simples; acrescente fruta se desejar.',image:'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=900&auto=format&fit=crop&q=85'},
-  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'Porção de referência',ingredients:[['Peito de frango grelhado',120],['Arroz cozido',100],['Feijão cozido',100],['Salada variada',80]],calories:520,detail:'Refeição completa com proteína e fibras.',image:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&auto=format&fit=crop&q=85'},
-  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'Porção de referência',ingredients:[['Peixe assado',130],['Batata cozida',150],['Legumes cozidos',120],['Azeite',5]],calories:460,detail:'Proteína, vegetais e fonte de energia.',image:'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=900&auto=format&fit=crop&q=85'},
-  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'Porção de referência',ingredients:[['Lentilha cozida',130],['Arroz integral cozido',100],['Salada variada',120],['Azeite',5]],calories:430,detail:'Alternativa vegetal rica em fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
-  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'Porção de referência',ingredients:[['Iogurte natural',170],['Maçã ou pera',130],['Chia',5]],calories:180,detail:'Lanche prático com fibras e proteína.',image:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900&auto=format&fit=crop&q=85'},
-  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'Porção de referência',ingredients:[['Banana',100],['Pasta de amendoim',15]],calories:210,detail:'Combinação energética e saciante.',image:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=900&auto=format&fit=crop&q=85'},
-  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'Porção de referência',ingredients:[['Pão integral',50],['Atum em água escorrido',80],['Ricota',25],['Alface e tomate',40]],calories:260,detail:'Proteína e fibras em uma opção rápida.',image:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=900&auto=format&fit=crop&q=85'},
-  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Legumes picados',120],['Salada verde',80]],calories:300,detail:'Refeição leve, com proteína e vegetais.',image:'https://www.arise-app.com/images/dishes/pt/omelete-com-legumes-e-salada-14zmp3.webp'},
-  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'Porção de referência',ingredients:[['Frango cozido desfiado',100],['Abóbora',120],['Cenoura',60],['Chuchu',80],['Caldo/água',200]],calories:320,detail:'Opção reconfortante e rica em vegetais.',image:'https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop&q=85'},
-  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'Porção de referência',ingredients:[['Grão-de-bico cozido',100],['Quinoa cozida',100],['Pepino e tomate',100],['Azeite',5]],calories:390,detail:'Proteínas vegetais e fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
+  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Aveia em flocos',30],['Banana',80],['Iogurte natural',170]],calories:290,protein:14,carbs:46,fat:7,detail:'Fibras e proteína para começar o dia.',image:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900&auto=format&fit=crop&q=85'},
+  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Pão integral',50],['Tomate',50]],calories:310,protein:19,carbs:31,fat:17,detail:'Proteínas e carboidratos para energia.',image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=85'},
+  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Goma de tapioca',60],['Queijo branco',50],['Fruta à escolha',100]],calories:270,protein:12,carbs:43,fat:8,detail:'Opção simples; acrescente fruta se desejar.',image:'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=900&auto=format&fit=crop&q=85'},
+  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'Porção de referência',ingredients:[['Peito de frango grelhado',120],['Arroz cozido',100],['Feijão cozido',100],['Salada variada',80]],calories:520,protein:39,carbs:58,fat:10,detail:'Refeição completa com proteína e fibras.',image:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&auto=format&fit=crop&q=85'},
+  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'Porção de referência',ingredients:[['Peixe assado',130],['Batata cozida',150],['Legumes cozidos',120],['Azeite',5]],calories:460,protein:34,carbs:48,fat:12,detail:'Proteína, vegetais e fonte de energia.',image:'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=900&auto=format&fit=crop&q=85'},
+  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'Porção de referência',ingredients:[['Lentilha cozida',130],['Arroz integral cozido',100],['Salada variada',120],['Azeite',5]],calories:430,protein:19,carbs:62,fat:11,detail:'Alternativa vegetal rica em fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
+  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'Porção de referência',ingredients:[['Iogurte natural',170],['Maçã ou pera',130],['Chia',5]],calories:180,protein:10,carbs:25,fat:5,detail:'Lanche prático com fibras e proteína.',image:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900&auto=format&fit=crop&q=85'},
+  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'Porção de referência',ingredients:[['Banana',100],['Pasta de amendoim',15]],calories:210,protein:6,carbs:25,fat:11,detail:'Combinação energética e saciante.',image:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=900&auto=format&fit=crop&q=85'},
+  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'Porção de referência',ingredients:[['Pão integral',50],['Atum em água escorrido',80],['Ricota',25],['Alface e tomate',40]],calories:260,protein:24,carbs:30,fat:7,detail:'Proteína e fibras em uma opção rápida.',image:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=900&auto=format&fit=crop&q=85'},
+  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Legumes picados',120],['Salada verde',80]],calories:300,protein:21,carbs:12,fat:18,detail:'Refeição leve, com proteína e vegetais.',image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=85'},
+  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'Porção de referência',ingredients:[['Frango cozido desfiado',100],['Abóbora',120],['Cenoura',60],['Chuchu',80],['Caldo/água',200]],calories:320,protein:29,carbs:32,fat:8,detail:'Opção reconfortante e rica em vegetais.',image:'https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop&q=85'},
+  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'Porção de referência',ingredients:[['Grão-de-bico cozido',100],['Quinoa cozida',100],['Pepino e tomate',100],['Azeite',5]],calories:390,protein:16,carbs:48,fat:10,detail:'Proteínas vegetais e fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
 ];
 
+const planProgramNames = plan => exclusiveWorkoutPrograms.filter(program=>planIncludes(plan,program.plan)).map(program=>program.name);
 const subscriptionPlans = [
   {id:'free',name:'Gratuito',monthlyPrice:'R$ 0',semiannualPrice:'R$ 0',annualPrice:'R$ 0',tag:'Para começar',description:'O essencial para criar constância sem pagar.',features:['Hábitos diários e acompanhamento básico','Biblioteca de treinos por nível','Sugestões de refeições e diário de calorias','Registro de peso no dispositivo','Acesso às funções essenciais'],highlight:false},
-  {id:'basic',name:'Básico',monthlyPrice:'R$ 19,90',semiannualPrice:'R$ 109,90',semiannualEquivalent:'R$ 18,32/mês',annualPrice:'R$ 199,90',annualEquivalent:'R$ 16,66/mês',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Agenda semanal de treinos','Histórico de treinos concluídos','Resumo semanal de hábitos e atividades','Mais opções de organização da rotina'],highlight:true},
-  {id:'pro',name:'Pro',monthlyPrice:'R$ 39,90',semiannualPrice:'R$ 219,90',semiannualEquivalent:'R$ 36,65/mês',annualPrice:'R$ 399,90',annualEquivalent:'R$ 33,33/mês',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Planejador semanal de refeições','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios detalhados de evolução','Histórico e comparativos avançados'],highlight:false},
-  {id:'ultra',name:'Ultra',monthlyPrice:'R$ 59,90',semiannualPrice:'R$ 329,90',semiannualEquivalent:'R$ 54,98/mês',annualPrice:'R$ 599,90',annualEquivalent:'R$ 49,99/mês',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
+  {id:'basic',name:'Básico',monthlyPrice:'R$ 19,90',semiannualPrice:'R$ 109,90',semiannualEquivalent:'R$ 18,32/mês',annualPrice:'R$ 199,90',annualEquivalent:'R$ 16,66/mês',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Calendário de consistência (35 dias)','Medidas corporais com evolução','Diário de cargas com sugestão da próxima série','2 programas de treino exclusivos','Agenda semanal e histórico de treinos'],highlight:true},
+  {id:'pro',name:'Pro',monthlyPrice:'R$ 39,90',semiannualPrice:'R$ 219,90',semiannualEquivalent:'R$ 36,65/mês',annualPrice:'R$ 399,90',annualEquivalent:'R$ 33,33/mês',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Relatório semanal comparativo','Lista de compras automática','Tema exclusivo Neon','2 programas exclusivos de hipertrofia e definição','Planejador de refeições e metas de macros'],highlight:false},
+  {id:'ultra',name:'Ultra',monthlyPrice:'R$ 59,90',semiannualPrice:'R$ 329,90',semiannualEquivalent:'R$ 54,98/mês',annualPrice:'R$ 599,90',annualEquivalent:'R$ 49,99/mês',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Plano do dia inteligente','Desafios de 30 dias com medalhas','Relatório de 30 dias para nutricionista/personal','Tema exclusivo Ouro','2 programas avançados (periodização e atleta híbrido)'],highlight:false},
 ];
 
-const todayKey = () => {
-  const d = new Date();
-  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-};
-
-const workoutLibrary = {
-  full: {
-    Iniciante: [['Agachamento livre','2 x 10','60–90 s'],['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Elevação pélvica','2 x 12','60 s'],['Prancha apoiada','2 x 20 s','45–60 s']],
-    Intermediário: [['Agachamento goblet','3 x 10','60–90 s'],['Supino com halteres','3 x 10','60–90 s'],['Remada baixa','3 x 10','60–90 s'],['Levantamento terra romeno leve','3 x 10','90 s'],['Prancha','3 x 30 s','45–60 s']],
-    Avançado: [['Agachamento livre','4 x 6–8','90–120 s'],['Supino reto','4 x 6–8','90–120 s'],['Remada curvada','4 x 8','90 s'],['Levantamento terra romeno','3 x 8','90–120 s'],['Prancha com toque no ombro','3 x 40 s','60 s']],
-  },
-  upper: {
-    Iniciante: [['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Desenvolvimento máquina','2 x 10','60 s'],['Rosca com halteres','2 x 12','45–60 s'],['Tríceps na polia','2 x 12','45–60 s']],
-    Intermediário: [['Supino com halteres','3 x 10','60–90 s'],['Remada baixa','3 x 10','60–90 s'],['Desenvolvimento sentado','3 x 10','60 s'],['Rosca direta','3 x 10','45–60 s'],['Tríceps corda','3 x 12','45–60 s']],
-    Avançado: [['Supino reto','4 x 6–8','90–120 s'],['Barra assistida ou puxada','4 x 8','90 s'],['Desenvolvimento com halteres','3 x 8','90 s'],['Rosca direta','3 x 8–10','60 s'],['Tríceps testa','3 x 10','60 s']],
-  },
-  lower: {
-    Iniciante: [['Leg press leve','2 x 12','60–90 s'],['Cadeira extensora','2 x 12','60 s'],['Mesa flexora','2 x 12','60 s'],['Elevação pélvica','2 x 12','60 s'],['Panturrilha sentada','2 x 15','45–60 s']],
-    Intermediário: [['Agachamento goblet','3 x 10','90 s'],['Leg press','3 x 10','90 s'],['Mesa flexora','3 x 12','60 s'],['Elevação pélvica','3 x 10','90 s'],['Panturrilha em pé','3 x 15','45–60 s']],
-    Avançado: [['Agachamento livre','4 x 6–8','120 s'],['Afundo com halteres','3 x 10 por perna','90 s'],['Levantamento terra romeno','3 x 8','90–120 s'],['Elevação pélvica','4 x 8','90 s'],['Panturrilha em pé','4 x 12','60 s']],
-  },
-  conditioning: {
-    Iniciante: [['Bicicleta ergométrica','8 min leve','—'],['Caminhada na esteira','8 min confortável','—'],['Remo leve','3 min','60 s'],['Marcha estacionária','2 x 30 s','45 s']],
-    Intermediário: [['Bicicleta ergométrica','5 x 1 min moderado','1 min leve'],['Esteira inclinada','8 min confortável','—'],['Remo ergométrico','4 x 1 min','1 min leve'],['Step baixo','3 x 45 s','45 s']],
-    Avançado: [['Bicicleta ergométrica','6 x 1 min intenso controlado','1 min leve'],['Remo ergométrico','5 x 1 min','1 min leve'],['Esteira','10 min ritmo sustentado','—'],['Circuito de step','4 x 60 s','60 s']],
-  },
-};
-
-
-
+// Chaves do navegador que guardam dados pessoais. São apagadas ao sair da
+// conta, ao excluir a conta ou quando o visitante limpa os dados do aparelho.
+// Preferências (tema, "manter conectado", contas recentes) são mantidas.
+const personalDataKeys = ['murcheifit-habits','murcheifit-weight-entries','murcheifit-workout-schedule','murcheifit-workout-history','murcheifit-nutrition-profile','murcheifit-meal-plan','murcheifit-food-log','murcheifit-water-log','murcheifit-step-goal','murcheifit-step-entries','murcheifit-activity-log','murcheifit-activity-weight','murcheifit-data-owner','murcheifit-account','murcheifit-habit-log','murcheifit-local-updated-at','murcheifit-body-measurements','murcheifit-load-log','murcheifit-challenges'];
+const guestProfile = {name:'Visitante',email:'',phone:'',plan:'Gratuito'};
 
 const workoutProgramPools = {
   "full": {
@@ -614,27 +603,6 @@ const workoutExtraExercises = {
     ['Corrida intervalada leve','Mountain climber controlado','Corda naval em ondas','Burpee sem salto']
   ]
 };
-const exclusiveWorkoutPrograms = [
-  {id:'basic',name:'Básico',tag:'Constância e evolução',description:'Treinos objetivos para criar rotina, aprender padrões fundamentais e progredir sem pressa.',level:'Iniciante a intermediário',frequency:'3 dias por semana',sessions:[
-    {name:'A · Corpo inteiro',focus:'Fundamentos e força geral',items:['Agachamento goblet','Supino máquina','Puxada frontal','Elevação pélvica','Prancha']},
-    {name:'B · Corpo inteiro',focus:'Posterior, costas e estabilidade',items:['Leg press','Remada baixa','Terra romeno com halteres','Desenvolvimento máquina','Dead bug']},
-    {name:'C · Corpo inteiro',focus:'Volume moderado e condicionamento',items:['Afundo reverso','Supino com halteres neutros','Puxada pegada neutra','Mesa flexora','Bicicleta ergométrica']}
-  ]},
-  {id:'pro',name:'Pro',tag:'Hipertrofia estruturada',description:'Divisão por grupos musculares, mais variedade de estímulos e progressão planejada de séries e repetições.',level:'Intermediário a avançado',frequency:'4 dias por semana',sessions:[
-    {name:'A · Peito e tríceps',focus:'Empurrar horizontal e extensão de cotovelo',items:['Supino reto com barra','Supino inclinado com halteres','Crucifixo máquina','Tríceps corda','Tríceps testa barra W']},
-    {name:'B · Costas e bíceps',focus:'Puxadas verticais e remadas',items:['Puxada frontal neutra','Remada articulada','Remada unilateral','Face pull com rotação externa','Rosca martelo']},
-    {name:'C · Pernas e glúteos',focus:'Quadríceps, posteriores e glúteos',items:['Agachamento frontal com halteres','Leg press','Terra romeno com barra','Mesa flexora','Hip thrust']},
-    {name:'D · Ombros e core',focus:'Deltoides e estabilidade do tronco',items:['Desenvolvimento sentado','Elevação lateral','Crucifixo inverso','Pallof press','Prancha lateral']}
-  ]},
-  {id:'ultra',name:'Ultra',tag:'Periodização avançada',description:'Ciclos com ênfases diferentes, sessões especializadas e controle de volume e recuperação. Requer experiência e ajuste individual.',level:'Avançado',frequency:'5 dias por semana',sessions:[
-    {name:'A · Peito e foco em força',focus:'Movimentos compostos com descanso amplo',items:['Supino reto com barra','Supino declinado com halteres','Supino com pegada fechada','Crucifixo inclinado','Tríceps na polia']},
-    {name:'B · Costas e espessura',focus:'Remadas e controle escapular',items:['Remada articulada','Remada cavalinho apoiada','Puxada frontal neutra','Pullover máquina','Face pull com rotação externa']},
-    {name:'C · Pernas · quadríceps',focus:'Ênfase anterior com técnica rigorosa',items:['Agachamento frontal com halteres','Leg press','Cadeira extensora','Afundo caminhando','Panturrilha no leg press']},
-    {name:'D · Ombros e braços',focus:'Deltoides, bíceps e tríceps',items:['Desenvolvimento Arnold','Elevação lateral','Rosca direta','Tríceps testa barra W','Rosca martelo']},
-    {name:'E · Posterior e core',focus:'Cadeia posterior e estabilidade',items:['Terra romeno com barra','Hip thrust','Mesa flexora','Prancha com toque no ombro','Pallof press']}
-  ]}
-];
-
 const workoutProgramFor = (category, level, optionId) => {
   const pool = workoutProgramPools[category]?.[level] || workoutProgramPools[category]?.['Iniciante'] || [];
   const split = optionId.endsWith('-a') ? 0 : optionId.endsWith('-b') ? 1 : 2;
@@ -660,76 +628,25 @@ const movementType = name => {
   return 'functional';
 };
 const exerciseImageIds = {
-  'Agachamento goblet':'goblet-squat',
-  'Supino máquina ou halteres':'chest-press-machine',
-  'Puxada frontal':'lat-pulldown',
   'Puxada frontal neutra':'close-grip-lat-pulldown',
   'Puxada unilateral na polia':'lat-pulldown',
   'Pullover máquina':'machine-pullover',
-  'Elevação pélvica':'hip-thrusts',
   'Elevação de pernas suspensa':'hanging-leg-raise',
   'Supino com halteres em banco baixo':'dumbbell-chest-press',
   'Prancha com carga leve':'plank',
-  'Prancha':'plank',
   'Leg press':'leg-press',
-  'Remada baixa':'seated-cable-row',
-  'Desenvolvimento sentado':'overhead-press',
-  'Mesa flexora':'seated-leg-curl',
-  'Dead bug':'dead-bug',
-  'Afundo apoiado':'reverse-lunge',
-  'Supino inclinado máquina':'smith-machine-incline-press',
-  'Remada unilateral':'dumbbell-row',
-  'Levantamento terra romeno leve':'romanian-deadlift',
-  'Prancha lateral':'side-plank',
-  'Supino máquina':'chest-press-machine',
-  'Desenvolvimento máquina':'shoulder-press-machine',
-  'Crucifixo máquina':'pec-deck',
-  'Elevação lateral':'lateral-raises',
-  'Tríceps na polia':'tricep-pushdowns',
-  'Face pull':'face-pulls',
-  'Rosca direta':'barbell-curl',
-  'Rosca martelo':'hammer-curls',
   'Supino com halteres':'dumbbell-chest-press',
-  'Pullover na polia':'straight-arm-pulldown',
-  'Tríceps corda':'tricep-pushdowns',
-  'Cadeira extensora':'leg-extension',
-  'Panturrilha em pé':'standing-calf-raise-machine',
-  'Ponte de glúteos':'glute-bridge',
-  'Abdução de quadril':'hip-abduction-machine',
-  'Step-up baixo':'step-ups',
-  'Agachamento no banco':'box-squat',
   'Cadeira flexora':'seated-leg-curl',
-  'Extensão de quadril na polia':'cable-kickback',
-  'Panturrilha sentada':'seated-calf-raise',
   'Bicicleta ergométrica — ritmo leve':'stationary-bike',
   'Caminhada na esteira':'treadmill-incline-walk',
-  'Marcha estacionária':'marching-in-place',
   'Step baixo':'step-ups',
   'Bicicleta — intervalos moderados':'stationary-bike',
-  'Caminhada inclinada leve':'treadmill-incline-walk',
-  'Remo ergométrico leve':'rowing-machine',
-  'Polichinelo sem salto':'marching-in-place',
-  'Caminhada de recuperação':'treadmill-incline-walk',
   'Agachamento até o banco':'box-squat',
-  'Marcha com joelhos baixos':'marching-in-place',
   'Remada com elástico':'band-row',
-  'Step alternado':'step-ups',
-  'Prancha inclinada':'knee-plank',
-  'Agachamento livre':'squat',
-  'Prancha apoiada':'knee-plank',
   'Supino reto':'bench-press',
-  'Remada curvada':'bent-over-row',
-  'Levantamento terra romeno':'romanian-deadlift',
-  'Prancha com toque no ombro':'plank-shoulder-tap',
-  'Rosca com halteres':'biceps-curl',
   'Barra assistida ou puxada':'assisted-pull-up',
-  'Desenvolvimento com halteres':'dumbbell-shoulder-press',
-  'Tríceps testa':'skull-crushers',
-  'Leg press leve':'leg-press',
-  'Afundo com halteres':'dumbbell-lunge',
   'Bicicleta ergométrica':'stationary-bike',
   'Remo leve':'rowing-machine',
-  'Esteira inclinada':'treadmill-incline-walk',
   'Remo ergométrico':'rowing-machine',
   'Esteira':'treadmill-run',
   'Circuito de step':'step-ups',
@@ -1062,6 +979,18 @@ function ExerciseIllustration({name}) {
   return <div className="exercise-illustration" role="img" aria-label={`Esquema ilustrativo de ${name}: posição inicial e movimento`}><div className="exercise-illustration-heading"><span>GUIA VISUAL DO MOVIMENTO</span><strong>{name}</strong></div><svg viewBox="0 0 360 170" aria-hidden="true"><rect x="4" y="4" width="168" height="158" rx="14" fill="#21172D"/><rect x="188" y="4" width="168" height="158" rx="14" fill="#21172D"/><path d="M14 139 H162 M198 139 H346" stroke="#695477" strokeWidth="2" strokeDasharray="4 4"/>{figure(poses[type][0],0)}{figure(poses[type][1],184)}<path d="M174 82 H185 M180 77 L185 82 L180 87" stroke="#FFAD70" strokeWidth="2" fill="none" strokeLinecap="round"/></svg><div className="exercise-illustration-labels"><span>1 · POSIÇÃO INICIAL</span><span>2 · MOVIMENTO</span></div><small>Esquema ilustrativo. Confira os ajustes do equipamento e respeite sua amplitude confortável.</small></div>;
 }
 
+const tierKey = plan => ({'Básico':'basic','Pro':'pro','Ultra':'ultra'})[plan] || 'free';
+
+function ExerciseThumb({name}) {
+  const exerciseId=exerciseImageIds[name];
+  if(!exerciseId) return <span className="exercise-thumb exercise-thumb-empty"><Dumbbell size={18}/></span>;
+  return <span className="exercise-thumb"><img src={`${exerciseAssetBase}/${exerciseId}/start.webp`} alt="" loading="lazy" onError={e=>{e.currentTarget.style.display='none';}}/></span>;
+}
+
+function LockedFeature({plan,title,onUpgrade}) {
+  return <div className="panel locked-feature"><PlanBadge plan={plan}/><strong>{title}</strong><p>Disponível a partir do plano {plan}. Seus registros anteriores continuam salvos e voltam a aparecer ao assinar.</p><button type="button" className="btn-3d" onClick={onUpgrade}>Ver planos <ArrowRight size={15}/></button></div>;
+}
+
 export default function App() {
   const [habits,setHabits] = useState(() => {
     try {
@@ -1069,11 +998,11 @@ export default function App() {
       if (!Array.isArray(saved)) return initialHabits;
       const builtIn = initialHabits.map(h => {
         const stored = saved.find(item => item.id === h.id);
-        return { ...h, done: stored?.done ?? h.done };
+        return normalizeHabitDay({ ...h, done: stored?.done ?? false, doneDate: stored?.doneDate }, todayKey());
       });
       const custom = saved
         .filter(item => !initialHabits.some(h => h.id === item.id) && typeof item.title === 'string')
-        .map(item => ({ ...item, icon: Target, custom: true }));
+        .map(item => normalizeHabitDay({ ...item, icon: Target, custom: true }, todayKey()));
       return [...builtIn, ...custom];
     } catch { return initialHabits; }
   });
@@ -1081,15 +1010,34 @@ export default function App() {
   const [entries,setEntries] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('murcheifit-weight-entries') || '[]');
-      return Array.isArray(saved) ? saved.filter(item => Number.isFinite(item.value) && typeof item.date === 'string') : [];
+      return normalizeWeightEntries(saved);
     } catch { return []; }
   });
   useEffect(() => {
-    localStorage.setItem('murcheifit-habits', JSON.stringify(habits.map(({id,title,detail,done,tag,custom}) => ({id,title,detail,done,tag,custom:!!custom}))));
+    localStorage.setItem('murcheifit-habits', JSON.stringify(habits.map(({id,title,detail,done,doneDate,tag,custom}) => ({id,title,detail,done,doneDate,tag,custom:!!custom}))));
   }, [habits]);
   useEffect(() => {
     localStorage.setItem('murcheifit-weight-entries', JSON.stringify(entries));
   }, [entries]);
+  // Histórico diário dos hábitos concluídos (base da sequência de dias).
+  const [habitLog,setHabitLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-habit-log')||'{}'); return saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{}; } catch { return {}; } });
+  const [currentDay,setCurrentDay] = useState(todayKey());
+  useEffect(() => { const t=window.setInterval(()=>{ const now=todayKey(); setCurrentDay(old=>old===now?old:now); },30000); return ()=>window.clearInterval(t); }, []);
+  // Virada do dia com o app aberto: hábitos voltam a ficar pendentes.
+  useEffect(() => { setHabits(old=>old.map(h=>normalizeHabitDay(h,currentDay))); }, [currentDay]);
+  useEffect(() => { setHabitLog(old=>{ const ids=habits.filter(h=>h.done&&h.doneDate===currentDay).map(h=>h.id); const prev=old[currentDay]||[]; if(prev.length===ids.length&&prev.every(id=>ids.includes(id))) return old; return updateHabitLog(old,currentDay,ids); }); }, [habits,currentDay]);
+  useEffect(() => { localStorage.setItem('murcheifit-habit-log', JSON.stringify(habitLog)); }, [habitLog]);
+  const habitStreak = computeStreak(habitLog,currentDay);
+  const bestHabitStreak = Math.max(habitStreak,computeBestStreak(habitLog));
+  const habitWeek = Array.from({length:7},(_,i)=>{ const date=addDaysKey(currentDay,i-6); return {date,count:(habitLog[date]||[]).length,label:new Date(date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'narrow'})}; });
+  const [habitModal,setHabitModal] = useState(null);
+  const [celebration,setCelebration] = useState({n:0,message:''});
+  const celebrate = message => setCelebration(old=>({n:old.n+1,message}));
+  const [moreMenuOpen,setMoreMenuOpen] = useState(false);
+  const [notifOpen,setNotifOpen] = useState(false);
+  const [selectedProgramId,setSelectedProgramId] = useState(null);
+  const [openSessionIndex,setOpenSessionIndex] = useState(0);
+  const [expandedProgramExercise,setExpandedProgramExercise] = useState(null);
   const [showWeight,setShowWeight] = useState(false);
   const [activeTab,setActiveTab] = useState('Início');
   const [authScreen,setAuthScreen] = useState(() => sessionStorage.getItem('murcheifit-guest') === '1' ? '' : 'login');
@@ -1100,6 +1048,7 @@ export default function App() {
   const [authPassword,setAuthPassword] = useState('');
   const [rememberSession,setRememberSessionChoice] = useState(() => localStorage.getItem('murcheifit-remember-session') !== '0');
   const [authName,setAuthName] = useState('');
+  const [privacyConsent,setPrivacyConsent] = useState(false);
   const [authOtp,setAuthOtp] = useState('');
   const [authNewPassword,setAuthNewPassword] = useState('');
   const [authBusy,setAuthBusy] = useState(false);
@@ -1107,16 +1056,20 @@ export default function App() {
   const [authUser,setAuthUser] = useState(null);
   const [cloudSyncStatus,setCloudSyncStatus] = useState('Aguardando login');
   const [cloudSyncReady,setCloudSyncReady] = useState(false);
-  const [accountProfile,setAccountProfile] = useState(() => { try { return JSON.parse(localStorage.getItem('murcheifit-account') || 'null') || {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } catch { return {name:'Visitante',email:'',phone:'',plan:'Gratuito'}; } });
+  // O plano exibido nunca é lido do navegador: começa como Gratuito e só muda
+  // pela consulta get_my_plan() no Supabase (ver supabase/security-plans.sql).
+  const [accountProfile,setAccountProfile] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-account') || 'null'); return saved ? {...guestProfile,...saved,plan:'Gratuito'} : guestProfile; } catch { return guestProfile; } });
+  const [deleteConfirmText,setDeleteConfirmText] = useState('');
+  const [accountActionBusy,setAccountActionBusy] = useState(false);
   const [settingsSection,setSettingsSection] = useState('principal');
-  const [appTheme,setAppTheme] = useState(() => { const saved=localStorage.getItem('murcheifit-theme'); return ['night','day','aurora'].includes(saved)?saved:'night'; });
+  const [appTheme,setAppTheme] = useState(() => { const saved=localStorage.getItem('murcheifit-theme'); return ['night','day','aurora','neon','gold'].includes(saved)?saved:'night'; });
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     supabase.auth.getSession().then(({data}) => {
       if (data.session?.user) {
         setAuthUser(data.session.user);
         const user=data.session.user;
-        const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:accountProfile.plan || 'Gratuito'};
+        const profile={name:user.user_metadata?.full_name || user.email?.split('@')[0] || user.phone || 'Minha conta',email:user.email || '',phone:user.phone || '',plan:'Gratuito'};
         setAccountProfile(profile); localStorage.setItem('murcheifit-account',JSON.stringify(profile));
         rememberLoginAccount(user);
         setAuthScreen('');
@@ -1147,7 +1100,8 @@ export default function App() {
         setAccountProfile(profile);localStorage.setItem('murcheifit-account',JSON.stringify(profile));rememberLoginAccount(user);setAuthScreen('');sessionStorage.removeItem('murcheifit-guest');notify('Login realizado com sucesso!');
       } else if(authMode==='register'){
         if(authPassword.length<8)throw new Error('Use uma senha com pelo menos 8 caracteres.');
-        result=authMethod==='email'?await supabase.auth.signUp({email:identifier,password:authPassword,options:{data:{full_name:authName},emailRedirectTo:window.location.origin+import.meta.env.BASE_URL}}):await supabase.auth.signUp({phone:identifier,password:authPassword,options:{data:{full_name:authName}}});
+        if(!privacyConsent)throw new Error('Para criar a conta, aceite a Política de Privacidade e autorize o tratamento dos seus dados de saúde.');
+        result=authMethod==='email'?await supabase.auth.signUp({email:identifier,password:authPassword,options:{data:{full_name:authName,privacy_consent_at:new Date().toISOString(),privacy_policy_version:'2026-12'},emailRedirectTo:window.location.origin+import.meta.env.BASE_URL}}):await supabase.auth.signUp({phone:identifier,password:authPassword,options:{data:{full_name:authName,privacy_consent_at:new Date().toISOString(),privacy_policy_version:'2026-12'}}});
         if(result.error)throw result.error;
         setAuthMode('verify');setAuthNotice('Código enviado. Confira seu e-mail ou SMS e informe o código abaixo.');
       } else if(authMode==='recover'){
@@ -1200,7 +1154,10 @@ export default function App() {
   };
   const [legalSection,setLegalSection] = useState('');
   const [billingCycle,setBillingCycle] = useState('Mensal');
-  useEffect(() => { document.documentElement.dataset.theme = appTheme; localStorage.setItem('murcheifit-theme',appTheme); }, [appTheme]);
+  // Temas exclusivos (Neon/Ouro) só aparecem com o plano confirmado pelo servidor;
+  // a escolha salva é mantida e volta a valer quando o plano é carregado.
+  const effectiveTheme = themeAllowed(appTheme, accountProfile.plan, Boolean(authUser)) ? appTheme : 'night';
+  useEffect(() => { document.documentElement.dataset.theme = effectiveTheme; localStorage.setItem('murcheifit-theme',appTheme); }, [effectiveTheme, appTheme]);
   const [workoutType,setWorkoutType] = useState('full');
   const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
   const [workoutOptionId,setWorkoutOptionId] = useState('full-a');
@@ -1208,7 +1165,7 @@ export default function App() {
   const [scheduleDate,setScheduleDate] = useState(todayKey());
   const [workoutHistory,setWorkoutHistory] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-workout-history')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
   useEffect(()=>localStorage.setItem('murcheifit-workout-history',JSON.stringify(workoutHistory)),[workoutHistory]);
-  const saveCompletedWorkout = () => { const record={id:Date.now(),date:todayKey(),name:workoutOption.name,category:workoutTypes.find(type=>type.id===workoutType).label,level:workoutLevel,exercises:workoutExercises.map(item=>item.name)}; setWorkoutHistory(old=>[record,...old]); };
+  const saveCompletedWorkout = () => { const record={id:Date.now(),date:todayKey(),name:workoutOption.name,category:workoutTypes.find(type=>type.id===workoutType).label,level:workoutLevel,exercises:workoutExercises.map(item=>item.name)}; setWorkoutHistory(old=>[record,...old]); celebrate('Treino registrado! Mandou bem 💪'); };
   const removeWorkoutRecord = id => setWorkoutHistory(old=>old.filter(item=>item.id!==id));
 
   const exerciseGuide = name => {
@@ -1219,6 +1176,18 @@ export default function App() {
     if(/puxada unilateral na polia/.test(n)) return {steps:'1. Ajuste a polia na posição alta e escolha uma alça individual; sente-se ou ajoelhe-se de forma estável, mantendo o tronco firme. 2. Comece com o braço elevado e o ombro controlado, sem deixar o tronco girar. 3. Puxe o cotovelo para baixo em direção à lateral do tronco ou ao quadril, sem inclinar o corpo para ganhar impulso. 4. Retorne devagar até estender o braço de forma confortável e repita antes de trocar o lado.',muscles:'Grande dorsal, redondo maior e bíceps; core atua na estabilização do tronco.',breathing:'Expire ao puxar a alça para baixo e inspire ao retornar.',avoid:'Girar ou inclinar o tronco, encolher o ombro, puxar com tranco ou forçar a amplitude do ombro.'};
     if(/supino declinado com halteres/.test(n)) return {steps:'1. Ajuste o banco declinado e prenda os pés nos apoios; mantenha cabeça e costas apoiadas. 2. Segure os halteres acima da região inferior do peito, com punhos alinhados. 3. Desça os halteres de forma controlada até uma amplitude confortável, mantendo os cotovelos levemente abaixo da linha dos ombros. 4. Empurre de volta sem bater os halteres nem travar os cotovelos.',muscles:'Peitoral maior (ênfase na região esternal/inferior), tríceps e deltoide anterior.',breathing:'Inspire ao descer os halteres e expire ao empurrar.',avoid:'Deixar os halteres se afastarem demais, dobrar os punhos, abrir excessivamente os cotovelos ou perder o apoio dos pés.'};
     if(/remada articulada/.test(n)) return {steps:'1. Ajuste o assento para que as alças fiquem ao alcance sem projetar os ombros; apoie o peito no encosto, se houver. 2. Segure as alças e mantenha coluna neutra, abdômen ativo e ombros afastados das orelhas. 3. Puxe os cotovelos para trás em direção às laterais do tronco, seguindo a trajetória natural da máquina. 4. Retorne lentamente até estender os braços sem arredondar os ombros.',muscles:'Grande dorsal, romboides, trapézio médio e bíceps.',breathing:'Expire ao puxar as alças e inspire ao retornar.',avoid:'Impulsionar o tronco, encolher os ombros, arredondar as costas ou usar amplitude que cause desconforto.'};
+    if(/hip thrust/.test(n)) return {steps:'1. Apoie a parte superior das costas no banco, pés firmes e afastados na largura do quadril; posicione a carga sobre o quadril com proteção. 2. Ative o abdômen e mantenha o queixo levemente recolhido. 3. Empurre o chão com os calcanhares e eleve o quadril até alinhar tronco e coxas. 4. Contraia os glúteos no topo e desça com controle.',muscles:'Glúteo máximo, posteriores da coxa e core.',breathing:'Expire ao subir o quadril e inspire ao descer.',avoid:'Hiperestender a lombar no topo, apoiar o pescoço no banco ou deixar os joelhos caírem para dentro.'};
+    if(/búlgaro|bulgaro|passada/.test(n)) return {steps:'1. Fique em base estável; no búlgaro, apoie o peito do pé de trás no banco. 2. Mantenha o tronco firme e levemente inclinado à frente. 3. Desça flexionando o joelho da frente até uma amplitude confortável, com o joelho alinhado ao pé. 4. Empurre o chão com o pé da frente para subir; na passada, alterne as pernas a cada passo.',muscles:'Quadríceps, glúteos e adutores; core para equilíbrio.',breathing:'Inspire ao descer e expire ao subir.',avoid:'Joelho da frente caindo para dentro, passo curto demais, tronco desabando ou impulso com a perna de trás.'};
+    if(/barra fixa/.test(n)) return {steps:'1. Segure a barra com a pegada indicada e comece com braços estendidos e ombros ativos. 2. Contraia o abdômen e mantenha as pernas estáveis. 3. Puxe os cotovelos para baixo até o queixo passar a barra, sem balançar. 4. Desça devagar até estender os braços.',muscles:'Grande dorsal, redondo maior, bíceps e trapézio inferior.',breathing:'Expire ao subir e inspire ao descer.',avoid:'Balançar o corpo (kipping), encolher os ombros ou cortar a amplitude na descida.'};
+    if(/mergulho|paralelas/.test(n)) return {steps:'1. Apoie as mãos nas barras com braços estendidos e ombros afastados das orelhas. 2. Incline levemente o tronco à frente e mantenha o core ativo. 3. Flexione os cotovelos até uma amplitude confortável para os ombros. 4. Empurre de volta à posição inicial sem travar os cotovelos.',muscles:'Tríceps, peitoral inferior e deltoide anterior.',breathing:'Inspire ao descer e expire ao empurrar.',avoid:'Descer além do conforto do ombro, deixar os ombros subirem ou abrir demais os cotovelos.'};
+    if(/pallof/.test(n)) return {steps:'1. Ajuste a polia na altura do peito e fique de lado para o aparelho, pés na largura dos ombros. 2. Segure a alça junto ao peito com as duas mãos. 3. Estenda os braços à frente resistindo à rotação do tronco. 4. Pause 2 segundos e retorne; troque de lado.',muscles:'Oblíquos, transverso do abdômen e estabilizadores do quadril.',breathing:'Expire ao estender os braços e inspire ao retornar.',avoid:'Girar o tronco, arquear a lombar ou usar carga que tire você do alinhamento.'};
+    if(/ab wheel|roda/.test(n)) return {steps:'1. Ajoelhe-se sobre um apoio macio e segure a roda abaixo dos ombros. 2. Contraia abdômen e glúteos, com a pelve levemente encaixada. 3. Role à frente até onde conseguir manter a lombar neutra. 4. Puxe de volta usando o abdômen.',muscles:'Reto abdominal, transverso, oblíquos e estabilizadores dos ombros.',breathing:'Inspire ao avançar e expire ao retornar.',avoid:'Deixar a lombar afundar, ir além do seu controle ou puxar com os braços.'};
+    if(/elevação de pernas|elevação de joelhos/.test(n)) return {steps:'1. Pendure-se na barra ou apoie-se no equipamento com ombros ativos. 2. Contraia o abdômen antes de iniciar. 3. Eleve pernas ou joelhos de forma controlada, enrolando levemente a pelve. 4. Desça devagar, sem balançar.',muscles:'Reto abdominal (porção inferior), flexores do quadril e oblíquos.',breathing:'Expire ao elevar e inspire ao descer.',avoid:'Balançar o corpo, usar impulso ou soltar as pernas na descida.'};
+    if(/air bike|bike|bicicleta/.test(n)) return {steps:'1. Ajuste o banco para que o joelho fique levemente flexionado no ponto mais baixo do pedal. 2. Aqueça 3–5 minutos em ritmo leve. 3. Nos tiros, acelere pernas (e braços, na air bike) mantendo o tronco estável. 4. Na recuperação, reduza bem o ritmo e respire.',muscles:'Quadríceps, glúteos, panturrilhas e sistema cardiorrespiratório; na air bike, também braços e ombros.',breathing:'Respiração ritmada; nos tiros, profunda e contínua.',avoid:'Começar sem aquecimento, banco mal ajustado ou manter intensidade máxima além do indicado.'};
+    if(/battle rope|corda naval/.test(n)) return {steps:'1. Segure as pontas da corda com os pés na largura dos ombros e joelhos levemente flexionados. 2. Mantenha o tronco firme e o peito aberto. 3. Faça ondas com os braços (alternadas ou simultâneas) em ritmo constante. 4. Mantenha as ondas chegando até a ancoragem.',muscles:'Ombros, braços, core e sistema cardiorrespiratório.',breathing:'Respire continuamente, sem prender o ar.',avoid:'Arredondar as costas, travar os joelhos ou usar só os punhos.'};
+    if(/burpee/.test(n)) return {steps:'1. De pé, agache e apoie as mãos no chão. 2. Leve os pés para trás até a posição de prancha, com o core firme. 3. Na versão completa, faça uma flexão; traga os pés de volta às mãos. 4. Levante-se e finalize com um salto suave (ou apenas fique de pé na versão sem salto).',muscles:'Corpo inteiro: pernas, peitoral, ombros, core e sistema cardiorrespiratório.',breathing:'Expire ao subir e ao saltar; mantenha a respiração contínua.',avoid:'Deixar o quadril cair na prancha, aterrissar com joelhos rígidos ou perder a técnica pela velocidade.'};
+    if(/mountain climber/.test(n)) return {steps:'1. Fique em prancha alta, mãos abaixo dos ombros. 2. Mantenha o quadril alinhado ao tronco. 3. Leve um joelho em direção ao peito e alterne as pernas no ritmo indicado. 4. Diminua a velocidade se o quadril subir ou balançar.',muscles:'Core, flexores do quadril, ombros e sistema cardiorrespiratório.',breathing:'Respire de forma ritmada acompanhando as trocas de perna.',avoid:'Quadril muito alto, ombros à frente das mãos ou pressa que comprometa o alinhamento.'};
+    if(/corrida|esteira|caminhada(?! lateral)/.test(n)) return {steps:'1. Aqueça com 5 minutos de caminhada ou trote leve. 2. Mantenha postura alta, ombros relaxados e passada curta. 3. Ajuste o ritmo à zona indicada (conversa possível na zona 2; difícil nos tiros). 4. Desacelere gradualmente no final.',muscles:'Pernas, glúteos, panturrilhas e sistema cardiorrespiratório.',breathing:'Respiração ritmada; na zona 2 você deve conseguir falar frases curtas.',avoid:'Aumentar distância ou intensidade de uma vez, ignorar dores articulares ou correr sem aquecimento.'};
     if(/agachamento|leg press|afundo|step-up|step baixo|extensora|flexora/.test(n)) return {steps:'1. Apoie os pés firmemente e alinhe joelhos com a direção dos pés. 2. Ative o abdômen e mantenha o tronco estável. 3. Flexione quadris e joelhos de forma controlada; no leg press, mantenha a lombar apoiada. 4. Empurre o chão ou a plataforma para voltar sem travar os joelhos.',muscles:'Quadríceps e glúteos; core e adutores como estabilizadores.',breathing:'Inspire na descida e solte o ar ao subir.',avoid:'Joelhos caindo para dentro, calcanhares levantando, lombar arredondando ou amplitude forçada.'};
     if(/supino|crucifixo/.test(n)) return {steps:'1. Ajuste o banco ou máquina e apoie os pés. 2. Mantenha as escápulas estáveis e punhos alinhados. 3. Empurre ou abra os braços lentamente, sem perder o controle. 4. Retorne até uma amplitude confortável.',muscles:'Peitoral, tríceps e deltoide anterior.',breathing:'Solte o ar ao empurrar; inspire ao retornar.',avoid:'Cotovelos excessivamente abertos, punhos dobrados ou lombar muito arqueada.'};
     if(/remada|puxada|face pull|pullover/.test(n)) return {steps:'1. Ajuste o banco e a pegada; estabilize pés e tronco. 2. Puxe os cotovelos em direção ao tronco ou conforme a trajetória do aparelho. 3. Aproxime as escápulas sem encolher os ombros. 4. Retorne lentamente.',muscles:'Costas (grande dorsal, romboides e trapézio) e bíceps, conforme a variação.',breathing:'Expire durante a puxada e inspire na volta.',avoid:'Balançar o tronco, usar trancos ou encolher os ombros.'};
@@ -1269,7 +1238,7 @@ export default function App() {
   const [stepEntries,setStepEntries] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-step-entries')||'[]'); return Array.isArray(saved)?saved.filter(x=>x.date&&Number.isFinite(x.steps)&&x.steps>0):[]; } catch { return []; } });
   const [activityLog,setActivityLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-activity-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
   const [activityType,setActivityType] = useState('Caminhada');
-  const [activityWeight,setActivityWeight] = useState(() => localStorage.getItem('murcheifit-activity-weight') || (entries.length?String(entries[entries.length-1].value):''));
+  const [activityWeight,setActivityWeight] = useState(() => localStorage.getItem('murcheifit-activity-weight') || (entries.length?String(normalizeWeightEntries(entries).sort((a,b)=>a.date.localeCompare(b.date)).pop().value):''));
   const [activityMinutes,setActivityMinutes] = useState('30');
   const [activityDistance,setActivityDistance] = useState('');
   const [activityNote,setActivityNote] = useState('');
@@ -1283,53 +1252,106 @@ export default function App() {
   const todayActivityCalories = caloriesByType.reduce((sum,x)=>sum+x.calories,0);
   useEffect(()=>localStorage.setItem('murcheifit-step-entries',JSON.stringify(stepEntries)),[stepEntries]);
   useEffect(()=>localStorage.setItem('murcheifit-activity-log',JSON.stringify(activityLog)),[activityLog]);
+  const loadList = key => { try { const saved=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } };
+  const [bodyMeasurements,setBodyMeasurements] = useState(() => loadList('murcheifit-body-measurements'));
+  const [loadLog,setLoadLog] = useState(() => loadList('murcheifit-load-log'));
+  const [challenges,setChallenges] = useState(() => loadList('murcheifit-challenges'));
+  useEffect(()=>localStorage.setItem('murcheifit-body-measurements',JSON.stringify(bodyMeasurements)),[bodyMeasurements]);
+  useEffect(()=>localStorage.setItem('murcheifit-load-log',JSON.stringify(loadLog)),[loadLog]);
+  useEffect(()=>localStorage.setItem('murcheifit-challenges',JSON.stringify(challenges)),[challenges]);
   useEffect(()=>localStorage.setItem('murcheifit-step-goal',String(stepGoal)),[stepGoal]);
   const addSteps = e => { e.preventDefault(); const n=Math.floor(Number(stepInput)); if(!Number.isFinite(n)||n<1||n>100000){notify('Informe uma quantidade válida de passos.');return;} setStepEntries(old=>[...old,{id:Date.now(),date:todayKey(),steps:n}]); setStepInput(''); notify(n.toLocaleString('pt-BR')+' passos registrados!'); };
   const addActivity = e => { e.preventDefault(); const minutes=Number(activityMinutes); const distance=activityDistance===''?0:Number(activityDistance.replace(',','.')); const kg=Number(String(activityWeight).replace(',','.')); if(!Number.isFinite(minutes)||minutes<1||minutes>1440||!Number.isFinite(distance)||distance<0||distance>500||!Number.isFinite(kg)||kg<25||kg>300){notify('Informe um peso válido (25 a 300 kg), duração e distância.');return;} const calories=estimateCalories(activityType,minutes,kg); localStorage.setItem('murcheifit-activity-weight',String(kg)); setActivityLog(old=>[{id:Date.now(),type:activityType,minutes,distance,calories,weightKg:kg,date:todayKey(),note:activityNote.trim().slice(0,80)},...old]); setActivityDistance(''); setActivityNote(''); notify('Atividade registrada: cerca de '+calories+' kcal estimadas.'); };
   const removeActivity = id => setActivityLog(old=>old.filter(x=>x.id!==id));
   const completed = habits.filter(h=>h.done).length;
   const progress = Math.round(completed/habits.length*100);
-  const latestWeight = entries.length ? entries[entries.length-1].value : null;
+  // Ordenação estável: mesma data mantém a ordem de registro.
+  const sortedWeights = entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const latestWeight = sortedWeights.length ? sortedWeights[sortedWeights.length-1].value : null;
   const todayMeals = foodLog.filter(item=>item.date===todayKey());
   const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);
   const todayWater = waterLog.filter(item=>item.date===todayKey()).reduce((sum,item)=>sum+item.ml,0);
-  const waterGoal = 2000;
+  const nutritionTargets = calculateTargets(nutritionProfile);
+  const waterGoal = waterGoalFor(nutritionProfile.weight || latestWeight);
   useEffect(()=>localStorage.setItem('murcheifit-food-log',JSON.stringify(foodLog)),[foodLog]);
   useEffect(()=>localStorage.setItem('murcheifit-meal-plan',JSON.stringify(mealPlan)),[mealPlan]);
   useEffect(()=>localStorage.setItem('murcheifit-water-log',JSON.stringify(waterLog)),[waterLog]);
   const addWater = () => { const ml=Number(waterAmount); if(!Number.isInteger(ml)||ml<50||ml>2000){notify('Informe uma quantidade entre 50 e 2.000 ml.');return;} setWaterLog(old=>[{id:Date.now()+Math.random(),ml,date:todayKey()},...old]); notify(ml+' ml de água registrados!'); };
   const removeWater = id => setWaterLog(old=>old.filter(item=>item.id!==id));
   const addManualMeal = e => { e.preventDefault(); const name=manualMealName.trim(); const calories=Number(manualMealCalories); if(!name||!Number.isFinite(calories)||calories<0||calories>5000){notify('Informe o nome e calorias válidas da refeição.');return;} addMeal({id:'custom-'+Date.now(),name,category:manualMealCategory,portion:'Registro manual',ingredients:[],calories}); setManualMealName('');setManualMealCalories(''); };
-  const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(!Number.isInteger(age)||age<13||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
+  const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(Number.isInteger(age)&&age<18){notify('O perfil nutricional é destinado a maiores de 18 anos.');return;} if(!Number.isInteger(age)||age<18||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
   const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };
   const addPlannedMeal = e => { e.preventDefault(); const meal=mealSuggestions.find(item=>item.id===planMealId); if(!meal)return; setMealPlan(old=>[...old,{id:Date.now()+Math.random(),day:planDay,mealId:meal.id,name:meal.name,category:meal.category,calories:meal.calories}]); notify('Refeição adicionada ao planejamento semanal!'); };
   const removePlannedMeal = id => setMealPlan(old=>old.filter(item=>item.id!==id));
   const addPlannedToDiary = item => { const meal=mealSuggestions.find(x=>x.id===item.mealId); if(meal)addMeal(meal); };
   const removeMeal = logId => setFoodLog(old=>old.filter(item=>item.logId!==logId));
   const notify = (msg) => { setToast(msg); window.setTimeout(()=>setToast(''),2600); };
-  const toggleHabit = id => setHabits(old=>old.map(h=>h.id===id?{...h,done:!h.done}:h));
-  const addCustomHabit = () => {
-    const title = window.prompt('Qual hábito você quer adicionar?');
-    if (!title || !title.trim()) return;
-    const cleanTitle = title.trim().slice(0,42);
-    setHabits(old => [...old, {
-      id: Date.now(), title: cleanTitle,
-      detail: 'Um pequeno passo no seu ritmo',
-      icon: Target, done: false, tag: 'Personalizado', custom: true
-    }]);
-    notify('Seu novo hábito foi adicionado!');
+  const toggleHabit = id => {
+    const today=todayKey();
+    const next=habits.map(h=>h.id===id?{...h,done:!h.done,doneDate:h.done?null:today}:h);
+    setHabits(next);
+    const target=next.find(h=>h.id===id);
+    if(target?.done && next.every(h=>h.done)) celebrate('Todos os hábitos de hoje concluídos! 🎉');
   };
-  const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
+  const removeCustomHabit = id => { const habit=habits.find(h=>h.id===id); if(!habit?.custom) return; if(!window.confirm('Remover o hábito “'+habit.title+'”?')) return; setHabits(old=>old.filter(h=>h.id!==id)); notify('Hábito removido.'); };
+  const saveHabitModal = e => {
+    e.preventDefault();
+    const title=(habitModal?.title||'').trim().slice(0,42);
+    if(!title){notify('Dê um nome ao seu hábito.');return;}
+    const detail=(habitModal.detail||'').trim().slice(0,60)||'Um pequeno passo no seu ritmo';
+    const tag=(habitModal.tag||'').trim().slice(0,14)||'Personalizado';
+    if(habitModal.id){ setHabits(old=>old.map(h=>h.id===habitModal.id?{...h,title,detail,tag}:h)); notify('Hábito atualizado!'); }
+    else { setHabits(old=>[...old,{id:Date.now(),title,detail,icon:Target,done:false,doneDate:null,tag,custom:true}]); notify('Seu novo hábito foi adicionado!'); }
+    setHabitModal(null);
+  };
+  const addCustomHabit = () => setHabitModal({title:'',detail:'',tag:''});
+  const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:todayKey(),createdAt:Date.now()}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
   const progressDays = Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {date,label:d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''),calories:activityLog.filter(x=>x.date===date).reduce((s,x)=>s+(Number(x.calories)||0),0),distance:activityLog.filter(x=>x.date===date).reduce((s,x)=>s+(Number(x.distance)||0),0),workouts:workoutHistory.filter(x=>x.date===date).length};});
+  const movementWeek = weekScheduleDays.map(day=>({...day,minutes:activityLog.filter(x=>x.date===day.date).reduce((sum,x)=>sum+(Number(x.minutes)||0),0),workouts:workoutHistory.filter(x=>x.date===day.date).length,isToday:day.date===todayKey()}));
+  const movementMax = Math.max(1,...movementWeek.map(day=>day.minutes));
+  const movementTotalMinutes = movementWeek.reduce((sum,day)=>sum+day.minutes,0);
+  const movementActiveDays = movementWeek.filter(day=>day.minutes>0||day.workouts>0).length;
   const weeklyCalories=progressDays.reduce((s,x)=>s+x.calories,0);
   const weeklyDistance=progressDays.reduce((s,x)=>s+x.distance,0);
   const weeklyWorkouts=progressDays.reduce((s,x)=>s+x.workouts,0);
-  const recentWeights=entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
+  const recentWeights=sortedWeights.slice(-7);
   const weightMin=recentWeights.length?Math.min(...recentWeights.map(x=>x.value)):0;
   const weightMax=recentWeights.length?Math.max(...recentWeights.map(x=>x.value)):0;
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
+  const allowFeature = feature => canUseFeature(accountProfile.plan, feature);
+  const selectedProgram = exclusiveWorkoutPrograms.find(program=>program.id===selectedProgramId) || null;
+  const programUnlocked = program => Boolean(authUser) && canAccessProgram(accountProfile.plan, program);
+  const completeProgramSession = (program, session) => { setWorkoutHistory(old=>[{id:Date.now(),date:todayKey(),name:program.name+' — '+session.name,category:'Programa '+program.plan,level:program.level,exercises:session.exercises.map(item=>item.name)},...old]); celebrate('Sessão '+session.name+' concluída! 🔥'); };
+  const mobilePrimaryTabs = ['Início','Hábitos','Treinos','Comunidade'];
+  // Lembretes reais do dia (sino do topo), calculados a partir dos registros.
+  // Esc fecha janelas, menus e a foto ampliada (acessibilidade e teclado).
+  useEffect(()=>{
+    const onKey = e => { if(e.key!=='Escape') return; setSelectedMedia(null); setShowWeight(false); setHabitModal(null); setMoreMenuOpen(false); setNotifOpen(false); };
+    window.addEventListener('keydown',onKey); return ()=>window.removeEventListener('keydown',onKey);
+  },[]);
+  const reminders = [
+    habits.length && completed<habits.length ? {id:'habits',text:'Faltam '+(habits.length-completed)+' hábito(s) para fechar o dia',tab:'Hábitos'} : null,
+    todayWater<waterGoal ? {id:'water',text:'Água: '+todayWater.toLocaleString('pt-BR')+' de '+waterGoal.toLocaleString('pt-BR')+' ml',tab:'Alimentação'} : null,
+    todaySteps<stepGoal ? {id:'steps',text:'Passos: '+todaySteps.toLocaleString('pt-BR')+' de '+stepGoal.toLocaleString('pt-BR'),tab:'Atividades'} : null,
+    !workoutHistory.some(x=>x.date===todayKey()) ? {id:'workout',text:'Nenhum treino registrado hoje',tab:'Treinos'} : null,
+  ].filter(Boolean);
+  const perkExercises = useMemo(()=>[...new Set([...exclusiveWorkoutPrograms.flatMap(p=>p.sessions.flatMap(s=>s.exercises.map(e=>e.name))),...Object.keys(exerciseImageIds)])].sort((a,b)=>a.localeCompare(b,'pt-BR')),[]);
+  const todayCommunityStats = {
+    habits: habits.length && completed ? completed+'/'+habits.length : '',
+    streak: habitStreak,
+    steps: todaySteps,
+    workouts: workoutHistory.filter(x=>x.date===todayKey()).length,
+    water: todayWater,
+    kcal: todayActivityCalories,
+    minutes: activityLog.filter(x=>x.date===todayKey()).reduce((sum,x)=>sum+(Number(x.minutes)||0),0),
+    weight: latestWeight || undefined,
+  };
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Comunidade',icon:Users},{label:'Planos',icon:Sparkles},{label:'Exclusivos',icon:Crown},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
+  // Marca quando os dados locais mudaram, para decidir no login qual versão
+  // (aparelho ou nuvem) é a mais recente. Mudanças vindas da nuvem não marcam.
+  const skipLocalStampRef = useRef(true);
   const cloudData = useMemo(() => ({
-    habits: habits.map(({id,title,detail,done,tag,custom}) => ({id,title,detail,done,tag,custom:!!custom})),
+    habits: habits.map(({id,title,detail,done,doneDate,tag,custom}) => ({id,title,detail,done,doneDate,tag,custom:!!custom})),
+    habitLog,
     weightEntries: entries,
     workoutHistory,
     workoutSchedule,
@@ -1340,10 +1362,59 @@ export default function App() {
     stepGoal,
     stepEntries,
     activityLog,
-  }), [habits,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,mealPlan,waterLog,stepGoal,stepEntries,activityLog]);
+    bodyMeasurements,
+    loadLog,
+    challenges,
+  }), [habits,habitLog,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,mealPlan,waterLog,stepGoal,stepEntries,activityLog,bodyMeasurements,loadLog,challenges]);
 
-  // Ao entrar, recupera os dados da conta. Se for a primeira sincronização,
-  // migra para a nuvem os registros já existentes neste navegador.
+  // Só marca quando o conteúdo realmente muda (ajustes automáticos que geram
+  // os mesmos dados, como a normalização dos hábitos ao abrir, não contam).
+  const lastDataJsonRef = useRef(null);
+  useEffect(() => {
+    const json = JSON.stringify(cloudData);
+    if (lastDataJsonRef.current === null || skipLocalStampRef.current) { lastDataJsonRef.current = json; skipLocalStampRef.current = false; return; }
+    if (json === lastDataJsonRef.current) return;
+    lastDataJsonRef.current = json;
+    try { localStorage.setItem('murcheifit-local-updated-at', String(Date.now())); } catch {}
+  }, [cloudData]);
+
+  const emptySnapshot = () => ({
+    habits: initialHabits.map(({id,title,detail,tag})=>({id,title,detail,done:false,doneDate:null,tag,custom:false})), habitLog:{},
+    weightEntries: [], workoutHistory: [], workoutSchedule: [], nutritionProfile: {},
+    foodLog: [], mealPlan: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
+    bodyMeasurements: [], loadLog: [], challenges: [],
+  });
+  const resetPersonalState = () => {
+    setHabits(initialHabits); setHabitLog({}); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
+    setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
+    setStepGoal(7000); setStepEntries([]); setActivityLog([]);
+    setBodyMeasurements([]); setLoadLog([]); setChallenges([]);
+  };
+  const applyCloudData = saved => {
+    skipLocalStampRef.current = true;
+    const today=todayKey();
+    if (Array.isArray(saved.habits)) setHabits(saved.habits.map(item=>normalizeHabitDay({...item,icon:initialHabits.find(h=>h.id===item.id)?.icon || Target},today)));
+    setHabitLog(saved.habitLog && typeof saved.habitLog==='object' && !Array.isArray(saved.habitLog) ? saved.habitLog : {});
+    if (Array.isArray(saved.weightEntries)) setEntries(normalizeWeightEntries(saved.weightEntries));
+    if (Array.isArray(saved.workoutHistory)) setWorkoutHistory(saved.workoutHistory);
+    if (Array.isArray(saved.workoutSchedule)) setWorkoutSchedule(saved.workoutSchedule);
+    if (saved.nutritionProfile && typeof saved.nutritionProfile==='object') {setNutritionProfile(saved.nutritionProfile);setProfileDraft(saved.nutritionProfile);}
+    if (Array.isArray(saved.foodLog)) setFoodLog(saved.foodLog);
+    if (Array.isArray(saved.mealPlan)) setMealPlan(saved.mealPlan);
+    if (Array.isArray(saved.waterLog)) setWaterLog(saved.waterLog);
+    if (Number.isFinite(saved.stepGoal)) setStepGoal(saved.stepGoal);
+    if (Array.isArray(saved.stepEntries)) setStepEntries(saved.stepEntries);
+    if (Array.isArray(saved.activityLog)) setActivityLog(saved.activityLog);
+    setBodyMeasurements(Array.isArray(saved.bodyMeasurements) ? saved.bodyMeasurements : []);
+    setLoadLog(Array.isArray(saved.loadLog) ? saved.loadLog : []);
+    setChallenges(Array.isArray(saved.challenges) ? saved.challenges : []);
+  };
+
+  // Ao entrar, recupera os dados da conta. Regras:
+  // - dados locais de OUTRA conta nunca são enviados nem exibidos;
+  // - se os dados deste aparelho (da mesma conta) foram alterados depois da
+  //   última gravação na nuvem (ex.: uso offline), eles são enviados;
+  // - caso contrário, a versão da nuvem é aplicada.
   useEffect(() => {
     let cancelled = false;
     if (!authUser?.id || !isSupabaseConfigured) {
@@ -1353,63 +1424,24 @@ export default function App() {
     }
     setCloudSyncReady(false);
     setCloudSyncStatus('Sincronizando seus dados...');
-    if (localStorage.getItem('murcheifit-data-owner') && localStorage.getItem('murcheifit-data-owner') !== authUser.id) {
-      setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
-      setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
-      setStepGoal(7000); setStepEntries([]); setActivityLog([]);
-    }
+    const localOwner = localStorage.getItem('murcheifit-data-owner');
+    const belongsToAnotherAccount = Boolean(localOwner && localOwner !== authUser.id);
+    if (belongsToAnotherAccount) resetPersonalState();
     (async () => {
       try {
-        const {data,error} = await supabase.from('user_app_data').select('data').eq('user_id',authUser.id).maybeSingle();
-        if (error) throw error;
+        const remote = await loadUserAppData(authUser.id);
         if (cancelled) return;
-        if (data?.data && typeof data.data === 'object') {
-          const saved=data.data;
-          if (Array.isArray(saved.habits)) setHabits(saved.habits.map(item=>({...item,icon:initialHabits.find(h=>h.id===item.id)?.icon || Target})));
-          if (Array.isArray(saved.weightEntries)) setEntries(saved.weightEntries);
-          if (Array.isArray(saved.workoutHistory)) setWorkoutHistory(saved.workoutHistory);
-          if (Array.isArray(saved.workoutSchedule)) setWorkoutSchedule(saved.workoutSchedule);
-          if (saved.nutritionProfile && typeof saved.nutritionProfile==='object') {setNutritionProfile(saved.nutritionProfile);setProfileDraft(saved.nutritionProfile);}
-          if (Array.isArray(saved.foodLog)) setFoodLog(saved.foodLog);
-          if (Array.isArray(saved.mealPlan)) setMealPlan(saved.mealPlan);
-          if (Array.isArray(saved.waterLog)) setWaterLog(saved.waterLog);
-          if (Number.isFinite(saved.stepGoal)) setStepGoal(saved.stepGoal);
-          if (Array.isArray(saved.stepEntries)) setStepEntries(saved.stepEntries);
-          if (Array.isArray(saved.activityLog)) setActivityLog(saved.activityLog);
-          localStorage.setItem('murcheifit-data-owner',authUser.id);
+        const localStamp = Number(localStorage.getItem('murcheifit-local-updated-at')) || 0;
+        const localIsNewer = !belongsToAnotherAccount && localOwner === authUser.id && remote && localStamp > (remote.updatedAt || 0);
+        if (remote?.data && typeof remote.data === 'object' && !localIsNewer) {
+          applyCloudData(remote.data);
           setCloudSyncStatus('Dados recuperados da nuvem');
         } else {
-          // Só migra dados locais sem proprietário definido ou pertencentes a esta conta.
-          // Isso impede que uma segunda conta no mesmo navegador receba dados da primeira.
-          const localOwner=localStorage.getItem('murcheifit-data-owner');
-          const belongsToAnotherAccount=Boolean(localOwner && localOwner!==authUser.id);
-          if (belongsToAnotherAccount) {
-            setHabits(initialHabits); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
-            setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
-            setStepGoal(7000); setStepEntries([]); setActivityLog([]);
-          }
-          const localSnapshot = belongsToAnotherAccount ? {
-            habits: initialHabits.map(({id,title,detail,done,tag,custom})=>({id,title,detail,done,tag,custom:!!custom})),
-            weightEntries: [], workoutHistory: [], workoutSchedule: [], nutritionProfile: {},
-            foodLog: [], mealPlan: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
-          } : {
-            habits: JSON.parse(localStorage.getItem('murcheifit-habits')||'null') || cloudData.habits,
-            weightEntries: JSON.parse(localStorage.getItem('murcheifit-weight-entries')||'null') || entries,
-            workoutHistory: JSON.parse(localStorage.getItem('murcheifit-workout-history')||'null') || workoutHistory,
-            workoutSchedule: JSON.parse(localStorage.getItem('murcheifit-workout-schedule')||'null') || workoutSchedule,
-            nutritionProfile: JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'null') || nutritionProfile,
-            foodLog: JSON.parse(localStorage.getItem('murcheifit-food-log')||'null') || foodLog,
-            mealPlan: JSON.parse(localStorage.getItem('murcheifit-meal-plan')||'null') || mealPlan,
-            waterLog: JSON.parse(localStorage.getItem('murcheifit-water-log')||'null') || waterLog,
-            stepGoal: Number(localStorage.getItem('murcheifit-step-goal')) || stepGoal,
-            stepEntries: JSON.parse(localStorage.getItem('murcheifit-step-entries')||'null') || stepEntries,
-            activityLog: JSON.parse(localStorage.getItem('murcheifit-activity-log')||'null') || activityLog,
-          };
-          const {error:saveError}=await supabase.from('user_app_data').upsert({user_id:authUser.id,data:localSnapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-          if (saveError) throw saveError;
-          localStorage.setItem('murcheifit-data-owner',authUser.id);
-          if (!cancelled) setCloudSyncStatus(belongsToAnotherAccount ? 'Conta nova preparada com dados separados' : 'Dados deste dispositivo enviados para a nuvem');
+          const snapshot = belongsToAnotherAccount ? emptySnapshot() : cloudData;
+          await saveUserAppData(authUser.id, snapshot);
+          if (!cancelled) setCloudSyncStatus(localIsNewer ? 'Alterações deste aparelho enviadas para a nuvem' : belongsToAnotherAccount ? 'Conta nova preparada com dados separados' : 'Dados deste dispositivo enviados para a nuvem');
         }
+        localStorage.setItem('murcheifit-data-owner', authUser.id);
         if (!cancelled) setCloudSyncReady(true);
       } catch(error) {
         if (!cancelled) setCloudSyncStatus('Falha na sincronização: '+(error.message||'verifique a conexão'));
@@ -1423,8 +1455,7 @@ export default function App() {
     if (!authUser?.id || !cloudSyncReady) return;
     const timer=window.setTimeout(async () => {
       try {
-        const {error}=await supabase.from('user_app_data').upsert({user_id:authUser.id,data:cloudData,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-        if (error) throw error;
+        await saveUserAppData(authUser.id, cloudData);
         setCloudSyncStatus('Sincronizado agora');
       } catch(error) {
         setCloudSyncStatus('Não foi possível sincronizar: '+(error.message||'verifique a conexão'));
@@ -1433,48 +1464,136 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [authUser?.id,cloudSyncReady,cloudData]);
 
+  // Consulta o plano vigente no servidor sempre que a conta muda.
+  useEffect(() => {
+    let cancelled=false;
+    if (!authUser?.id || !isSupabaseConfigured) { setAccountProfile(old=>old.plan==='Gratuito'?old:{...old,plan:'Gratuito'}); return; }
+    (async () => {
+      try {
+        const {data,error}=await supabase.rpc('get_my_plan');
+        if (error) throw error;
+        const plan=['Básico','Pro','Ultra'].includes(data)?data:'Gratuito';
+        if (!cancelled) setAccountProfile(old=>({...old,plan}));
+      } catch {
+        // Sem a função no banco (ou offline), o app permanece no Gratuito.
+        if (!cancelled) setAccountProfile(old=>({...old,plan:'Gratuito'}));
+      }
+    })();
+    return () => {cancelled=true;};
+  }, [authUser?.id]);
+
+  // Apaga os dados pessoais deste navegador e volta ao estado inicial.
+  // Deve ser chamada só depois de authUser ser limpo, para que o salvamento
+  // automático não envie dados vazios para a nuvem.
+  const clearLocalPersonalData = () => {
+    personalDataKeys.forEach(key => { try { localStorage.removeItem(key); } catch {} });
+    skipLocalStampRef.current = true;
+    resetPersonalState(); setActivityWeight('');
+  };
+  const finishSignedOut = (message) => {
+    setCloudSyncReady(false); setAuthUser(null);
+    clearLocalPersonalData();
+    setAccountProfile(guestProfile); setDeleteConfirmText('');
+    sessionStorage.removeItem('murcheifit-guest');
+    setAuthMode('login'); setAuthIdentifier(''); setAuthPassword(''); setAuthNotice(''); setAuthScreen('login');
+    notify(message);
+  };
+  const signOutAccount = async () => {
+    if (accountActionBusy) return;
+    setAccountActionBusy(true);
+    try {
+      if (isSupabaseConfigured && authUser?.id) {
+        // Garante que as últimas alterações estejam na nuvem antes de limpar o aparelho.
+        if (cloudSyncReady) {
+          const saveError=await saveUserAppData(authUser.id,cloudData).then(()=>null,error=>error);
+          if (saveError && !window.confirm('Não foi possível salvar suas últimas alterações na nuvem. Se sair agora, elas serão perdidas neste aparelho. Deseja sair mesmo assim?')) return;
+        } else if (!window.confirm('Seus dados ainda não foram sincronizados com a nuvem. Se sair agora, as alterações feitas neste aparelho serão perdidas. Deseja sair mesmo assim?')) return;
+        const {error}=await supabase.auth.signOut();
+        if (error) throw error;
+      }
+      finishSignedOut('Você saiu da sua conta e os dados deste aparelho foram removidos.');
+    } catch(error) {
+      notify(error.message || 'Não foi possível sair da conta. Tente novamente.');
+    } finally { setAccountActionBusy(false); }
+  };
+  const deleteAccount = async () => {
+    if (accountActionBusy || deleteConfirmText.trim().toUpperCase()!=='EXCLUIR' || !authUser?.id) return;
+    if (!window.confirm('Excluir sua conta apaga definitivamente seu login e todos os seus registros na nuvem. Essa ação não pode ser desfeita. Continuar?')) return;
+    setAccountActionBusy(true);
+    try {
+      const {data,error}=await supabase.functions.invoke('delete-account',{method:'POST'});
+      if (error || !data?.deleted) throw error || new Error('Resposta inesperada do servidor.');
+      await supabase.auth.signOut({scope:'local'}).catch(()=>{});
+      setSavedLoginAccounts(current=>{const identifier=(authUser.email||authUser.phone||'').toLowerCase();const next=current.filter(item=>item.identifier.toLowerCase()!==identifier);localStorage.setItem('murcheifit-login-accounts',JSON.stringify(next));return next;});
+      finishSignedOut('Sua conta e seus dados foram excluídos.');
+    } catch {
+      notify('Não foi possível excluir a conta agora. Tente novamente mais tarde ou fale com o suporte.');
+    } finally { setAccountActionBusy(false); }
+  };
+  const clearGuestData = () => {
+    if (!window.confirm('Apagar todos os registros salvos neste aparelho (hábitos, peso, treinos, alimentação e atividades)? Essa ação não pode ser desfeita.')) return;
+    clearLocalPersonalData();
+    notify('Os dados deste aparelho foram apagados.');
+  };
+
   return <div className="app-shell">
     <aside className="sidebar">
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
       <div className="side-label">MENU PRINCIPAL</div>
       <nav>{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'nav-item active':'nav-item'} onClick={()=>setActiveTab(label)}><Icon size={19}/>{label}{activeTab===label&&<span className="nav-dot"/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-icon"><CircleHelp size={20}/></div><strong>Um dia de cada vez.</strong><p>Pequenas escolhas criam grandes mudanças.</p><button onClick={()=>notify('Estamos preparando novidades para você!')}>Saiba mais <ArrowRight size={14}/></button></div>
-      <button className="profile profile-button" onClick={()=>setActiveTab("Configurações")}><div className="avatar">M</div><div><strong>{accountProfile.name || "Minha jornada"}</strong><span>Plano {accountProfile.plan || "Gratuito"}</span></div><ChevronDown size={16}/></button>
+      <div className="sidebar-bottom"><div className="help-icon"><CircleHelp size={20}/></div><strong>Um dia de cada vez.</strong><p>Pequenas escolhas criam grandes mudanças.</p><button onClick={()=>setActiveTab('Comunidade')}>Ver a comunidade <ArrowRight size={14}/></button></div>
+      <button className="profile profile-button" onClick={()=>setActiveTab("Configurações")}><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || "Minha jornada"}</strong><PlanBadge plan={accountProfile.plan || "Gratuito"} size="sm"/></div><ChevronDown size={16}/></button>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumb">Meu espaço <span>/</span> <b>{activeTab}</b></div><div className="top-actions"><span className="today"><CalendarDays size={16}/> {new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long'})}</span><button className="icon-btn" aria-label="Notificações" onClick={()=>notify('Você está em dia com sua jornada!')}><Bell size={19}/><i/></button><button className="avatar small top-avatar" onClick={()=>setActiveTab('Configurações')} aria-label="Abrir configurações da conta">{(accountProfile.name||'M').charAt(0).toUpperCase()}</button></div></header>
-      {activeTab==='Configurações' ? <section className="subpage settings-page">
+      <header className="topbar"><div className="breadcrumb">Meu espaço <span>/</span> <b>{activeTab}</b></div><div className="top-actions"><span className="today"><CalendarDays size={16}/> {new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long'})}</span><div className="notif-wrap"><button className="icon-btn" aria-label={'Lembretes do dia'+(reminders.length?' ('+reminders.length+')':'')} aria-expanded={notifOpen} onClick={()=>setNotifOpen(o=>!o)}><Bell size={19}/>{reminders.length>0&&<i/>}</button>{notifOpen&&<div className="notif-panel" role="dialog" aria-label="Lembretes do dia"><strong>Lembretes de hoje</strong>{reminders.length?reminders.map(r=><button key={r.id} onClick={()=>{setActiveTab(r.tab);setNotifOpen(false);}}>{r.text}<ArrowRight size={13}/></button>):<p>🎉 Tudo em dia! Que tal postar seu resultado na comunidade?</p>}<button className="notif-community" onClick={()=>{setActiveTab('Comunidade');setNotifOpen(false);}}><Users size={14}/> Ver a comunidade</button></div>}</div><button className="avatar small top-avatar" onClick={()=>setActiveTab('Configurações')} aria-label="Abrir configurações da conta">{(accountProfile.name||'M').charAt(0).toUpperCase()}</button></div></header>
+      <div className="tab-view" key={activeTab}>
+      {activeTab==='Exclusivos' ? <section className="subpage perks-page-wrap"><Suspense fallback={<div className="card cm-skeleton" aria-busy="true"><span/><span/><span/></div>}><PlanPerks plan={accountProfile.plan} loggedIn={Boolean(authUser)} today={todayKey()} accountName={accountProfile.name}
+        data={{habitLog,workoutHistory,activityLog,waterLog,foodLog,stepEntries,weightEntries:entries,nutritionProfile,bodyMeasurements}} waterGoal={waterGoal} targets={nutritionTargets}
+        onPlans={()=>setActiveTab('Planos')} onGoMeals={()=>setActiveTab('Alimentação')} notify={notify} celebrate={celebrate} theme={appTheme} setTheme={setAppTheme}
+        measurements={bodyMeasurements} setMeasurements={setBodyMeasurements} loadLog={loadLog} setLoadLog={setLoadLog} challenges={challenges} setChallenges={setChallenges}
+        exercises={perkExercises} mealPlan={mealPlan} recipes={mealSuggestions}
+        coachInput={{today:todayKey(),workoutHistory,activityLog,targets:nutritionTargets,eatenToday:caloriesToday,waterToday:todayWater,waterGoal,stepsToday:todaySteps,stepGoal,habitsPending:habits.length-completed}}/></Suspense></section> : activeTab==='Comunidade' ? <section className="subpage community-page"><Suspense fallback={<div className="card cm-skeleton" aria-busy="true"><span/><span/><span/></div>}><Community authUser={authUser} configured={isSupabaseConfigured} plan={accountProfile.plan} accountName={accountProfile.name} todayStats={todayCommunityStats} notify={notify} onLogin={()=>{setAuthScreen('login');setAuthMode('login');}}/></Suspense></section> : activeTab==='Configurações' ? <section className="subpage settings-page">
         <div className="eyebrow"><Settings size={15}/> CENTRAL DO APLICATIVO</div><h1>Configurações <span>do MurcheiFit.</span></h1>
         <p className="sub-intro">Gerencie sua conta, personalize o aplicativo e consulte informações importantes.</p>
         <div className="settings-grid">
           <button className="settings-tile" onClick={()=>setSettingsSection('temas')}><span><Palette/></span><strong>Temas do aplicativo</strong><small>Escolha as cores e a aparência</small><ArrowRight/></button>
           <button className="settings-tile" onClick={()=>setSettingsSection('conta')}><span><UserRound/></span><strong>Conta utilizada</strong><small>{accountProfile.email || accountProfile.phone || 'Conta de visitante'}</small><ArrowRight/></button>
-          <button className="settings-tile" onClick={()=>setActiveTab('Planos')}><span><Crown/></span><strong>Planos</strong><small>Plano atual: {accountProfile.plan || 'Gratuito'}</small><ArrowRight/></button>
+          <button className="settings-tile" onClick={()=>setActiveTab('Planos')}><span><Crown/></span><strong>Planos</strong><small className="tile-badge">Plano atual: <PlanBadge plan={accountProfile.plan || 'Gratuito'} size="sm"/></small><ArrowRight/></button>
           <button className="settings-tile" onClick={()=>setSettingsSection('sobre')}><span><Info/></span><strong>Sobre o aplicativo</strong><small>Criação, versão e direitos</small><ArrowRight/></button>
           <button className="settings-tile" onClick={()=>setSettingsSection('privacidade')}><span><ShieldCheck/></span><strong>Privacidade e segurança</strong><small>Dados, proteção e políticas</small><ArrowRight/></button>
         </div>
-        {settingsSection==='temas' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERSONALIZAÇÃO</span><h3>Temas do aplicativo</h3></div><Palette/></div><p>Escolha a aparência que combina com você. A alteração é aplicada imediatamente e fica salva neste dispositivo.</p><div className="theme-options"><button type="button" className={'theme-option '+(appTheme==='day'?'chosen':'')} onClick={()=>setAppTheme('day')}><span className="theme-swatch day-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema claro</strong><small>Visual claro, suave e confortável durante o dia.</small></span>{appTheme==='day'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='night'?'chosen':'')} onClick={()=>setAppTheme('night')}><span className="theme-swatch night-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema noturno</strong><small>Fundo escuro com detalhes roxos e laranja.</small></span>{appTheme==='night'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='aurora'?'chosen':'')} onClick={()=>setAppTheme('aurora')}><span className="theme-swatch aurora-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema aurora</strong><small>Tons verde-água e azul para uma experiência diferente.</small></span>{appTheme==='aurora'&&<Check className="theme-check" size={20}/>}</button></div><div className="theme-tip"><Sparkles size={18}/><p><strong>Personalize quando quiser.</strong> Você pode voltar a esta aba e trocar de tema a qualquer momento.</p></div></div>  : settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Sincronização da sua conta.</strong><br/>{authUser ? cloudSyncStatus : "Entre na sua conta para sincronizar seus registros com segurança."} Os dados pessoais são separados por usuário e protegidos pelas políticas de acesso do banco.</p></div> :
-        settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><small>Plano {accountProfile.plan || 'Gratuito'}</small></div></div><button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button><button className="settings-text-button" onClick={async()=>{try{if(isSupabaseConfigured){const {error}=await supabase.auth.signOut();if(error)throw error;}setAuthUser(null);setAccountProfile({name:'Visitante',email:'',phone:'',plan:'Gratuito'});localStorage.removeItem('murcheifit-account');sessionStorage.removeItem('murcheifit-guest');setAuthMode('login');setAuthIdentifier('');setAuthPassword('');setAuthNotice('');setAuthScreen('login');notify('Você saiu da sua conta. Entre novamente para continuar.');}catch(error){notify(error.message||'Não foi possível sair da conta. Tente novamente.');}}}>Sair desta conta local</button></div> :
-        settingsSection==='sobre' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">IDENTIDADE</span><h3>Sobre o MurcheiFit</h3></div><Info/></div><p>MurcheiFit é um aplicativo de bem-estar, hábitos, alimentação e atividade física, criado para ajudar pessoas a organizar sua rotina e acompanhar sua evolução.</p><p><strong>Criação e desenvolvimento:</strong> projeto independente MurcheiFit, desenvolvido por seu criador no repositório oi-welcome-hub.</p><p><strong>Direitos autorais:</strong> © 2026 MurcheiFit. Os elementos originais do aplicativo são protegidos por direitos autorais. Marcas, bibliotecas e imagens de terceiros pertencem aos respectivos titulares.</p><p><strong>Versão:</strong> 1.0 · <strong>Plataforma:</strong> aplicativo web responsivo.</p><p className="activity-hint">O nome legal do responsável, CNPJ e endereço de contato devem ser preenchidos pelo proprietário antes da publicação comercial.</p></div> :
-        <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">SEUS DIREITOS</span><h3>Privacidade e segurança</h3></div><ShieldCheck/></div><p>Hábitos, peso, treinos, alimentação, hidratação, passos e atividades podem ser sincronizados com a conta autenticada no Supabase. O acesso aos registros é limitado ao próprio usuário por políticas de segurança no banco (RLS).</p><p><strong>Senhas:</strong> as senhas são gerenciadas pelo Supabase Auth e não são armazenadas nos registros de dados do aplicativo.</p><p><strong>LGPD:</strong> antes do lançamento, publique uma política completa com identificação do controlador, finalidade e base legal do tratamento, compartilhamentos, retenção, direitos do titular e canal para solicitações.</p><div className="legal-links"><button onClick={()=>setLegalSection(legalSection==='privacy'?'':'privacy')}><FileText size={16}/> Política de privacidade <ChevronDown size={15}/></button>{legalSection==='privacy'&&<p>Esta versão de demonstração guarda os registros no dispositivo do usuário. A versão final deverá informar todos os dados coletados, finalidades, fornecedores, prazos de retenção e procedimentos para acesso, correção e exclusão, conforme a LGPD.</p>}<button onClick={()=>setLegalSection(legalSection==='terms'?'':'terms')}><FileText size={16}/> Termos de uso <ChevronDown size={15}/></button>{legalSection==='terms'&&<p>O MurcheiFit oferece ferramentas informativas de organização e bem-estar, não substitui orientação médica, nutricional ou profissional de educação física. O usuário deve utilizar os recursos de forma responsável e respeitar as leis aplicáveis.</p>}</div><p className="activity-hint">Os textos acima são uma base inicial e precisam de revisão jurídica e complementação antes do lançamento.</p></div>}
+        {settingsSection==='temas' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERSONALIZAÇÃO</span><h3>Temas do aplicativo</h3></div><Palette/></div><p>Escolha a aparência que combina com você. A alteração é aplicada imediatamente e fica salva neste dispositivo.</p><div className="theme-options"><button type="button" className={'theme-option '+(appTheme==='day'?'chosen':'')} onClick={()=>setAppTheme('day')}><span className="theme-swatch day-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema claro</strong><small>Visual claro, suave e confortável durante o dia.</small></span>{appTheme==='day'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='night'?'chosen':'')} onClick={()=>setAppTheme('night')}><span className="theme-swatch night-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema noturno</strong><small>Fundo escuro com detalhes roxos e laranja.</small></span>{appTheme==='night'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='aurora'?'chosen':'')} onClick={()=>setAppTheme('aurora')}><span className="theme-swatch aurora-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema aurora</strong><small>Tons verde-água e azul para uma experiência diferente.</small></span>{appTheme==='aurora'&&<Check className="theme-check" size={20}/>}</button>{[['neon','Tema Neon','Rosa e ciano vibrantes.','Pro'],['gold','Tema Ouro','Preto e dourado premium.','Ultra']].map(([id,name,desc,need])=>{const ok=themeAllowed(id,accountProfile.plan,Boolean(authUser));return <button key={id} type="button" className={'theme-option '+(appTheme===id?'chosen':'')+(ok?'':' theme-locked')} onClick={()=>{if(ok)setAppTheme(id);else{notify(name+' é exclusivo do plano '+need+'.');setActiveTab('Exclusivos');}}}><span className={'theme-swatch '+id+'-swatch'}><i/><i/><i/></span><span className="theme-option-copy"><strong>{name} <PlanBadge plan={need} size="sm" showLabel={false}/></strong><small>{ok?desc:'Exclusivo do plano '+need+'.'}</small></span>{appTheme===id&&ok?<Check className="theme-check" size={20}/>:!ok&&<Lock className="theme-check" size={18}/>}</button>;})}</div><div className="theme-tip"><Sparkles size={18}/><p><strong>Personalize quando quiser.</strong> Você pode voltar a esta aba e trocar de tema a qualquer momento.</p></div></div>  : settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Sincronização da sua conta.</strong><br/>{authUser ? cloudSyncStatus : "Entre na sua conta para sincronizar seus registros com segurança."} Os dados pessoais são separados por usuário e protegidos pelas políticas de acesso do banco.</p></div> :
+        settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><PlanBadge plan={accountProfile.plan || 'Gratuito'} size="sm"/></div></div>
+          {authUser ? <>
+            <button className="settings-text-button" disabled={accountActionBusy} onClick={signOutAccount}>{accountActionBusy?'Aguarde...':'Sair da conta'}</button>
+            <p className="activity-hint">Ao sair, seus registros continuam salvos na sua conta e são removidos deste aparelho.</p>
+            <div className="danger-zone"><strong><Trash2 size={15}/> Excluir conta</strong><p>Apaga definitivamente seu login e todos os seus registros (hábitos, peso, treinos, alimentação, atividades e assinaturas vinculadas). Essa ação não pode ser desfeita.</p><label htmlFor="delete-confirm">Digite EXCLUIR para confirmar</label><input id="delete-confirm" value={deleteConfirmText} onChange={e=>setDeleteConfirmText(e.target.value)} autoComplete="off" placeholder="EXCLUIR"/><button type="button" className="danger-button" disabled={accountActionBusy || deleteConfirmText.trim().toUpperCase()!=='EXCLUIR'} onClick={deleteAccount}>Excluir minha conta definitivamente</button></div>
+          </> : <>
+            <button className="primary-small" onClick={()=>{setAuthScreen('login');setAuthMode('login');}}>Entrar ou criar conta <LogIn size={15}/></button>
+            <p className="activity-hint">No modo visitante, seus registros ficam apenas neste aparelho.</p>
+            <button className="settings-text-button" onClick={clearGuestData}>Apagar dados deste aparelho</button>
+          </>}
+        </div> :
+        settingsSection==='sobre' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">IDENTIDADE</span><h3>Sobre o MurcheiFit</h3></div><Info/></div><p>MurcheiFit é um aplicativo de bem-estar, hábitos, alimentação e atividade física, criado para ajudar pessoas a organizar sua rotina e acompanhar sua evolução.</p><p><strong>Criação e desenvolvimento:</strong> projeto independente MurcheiFit, desenvolvido por seu criador no repositório oi-welcome-hub.</p><p><strong>Direitos autorais:</strong> © 2026 MurcheiFit. Os elementos originais do aplicativo são protegidos por direitos autorais. Marcas, bibliotecas e imagens de terceiros pertencem aos respectivos titulares.</p><p><strong>Versão:</strong> 1.1 · <strong>Plataforma:</strong> aplicativo web instalável (PWA), preparado para Android.</p><p className="activity-hint">O nome legal do responsável, CNPJ e endereço de contato devem ser preenchidos pelo proprietário antes da publicação comercial.</p></div> :
+        <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">SEUS DIREITOS</span><h3>Privacidade e segurança</h3></div><ShieldCheck/></div><p>Hábitos, peso, treinos, alimentação, hidratação, passos e atividades podem ser sincronizados com a conta autenticada no Supabase. O acesso aos registros é limitado ao próprio usuário por políticas de segurança no banco (RLS).</p><p><strong>Senhas:</strong> as senhas são gerenciadas pelo Supabase Auth e não são armazenadas nos registros de dados do aplicativo.</p><p><strong>LGPD:</strong> antes do lançamento, publique uma política completa com identificação do controlador, finalidade e base legal do tratamento, compartilhamentos, retenção, direitos do titular e canal para solicitações.</p><div className="legal-links"><button onClick={()=>setLegalSection(legalSection==='privacy'?'':'privacy')}><FileText size={16}/> Política de privacidade <ChevronDown size={15}/></button>{legalSection==='privacy'&&<p>Tratamos dados de conta (nome, e-mail ou telefone) e dados de saúde que você registra (peso, hábitos, alimentação, atividades e treinos) apenas para o funcionamento do app, com seu consentimento. Os dados ficam no Supabase com acesso restrito à sua conta; não vendemos dados nem usamos para publicidade. Você pode excluir sua conta e todos os dados em Configurações → Conta utilizada. <a href={import.meta.env.BASE_URL+'privacidade.html'} target="_blank" rel="noreferrer">Ler a política completa</a>.</p>}<button onClick={()=>setLegalSection(legalSection==='terms'?'':'terms')}><FileText size={16}/> Termos de uso <ChevronDown size={15}/></button>{legalSection==='terms'&&<p>O MurcheiFit oferece ferramentas informativas de organização e bem-estar, não substitui orientação médica, nutricional ou profissional de educação física. O usuário deve utilizar os recursos de forma responsável e respeitar as leis aplicáveis.</p>}</div><p className="activity-hint">Antes da publicação comercial, preencha os dados do controlador na página de privacidade e faça uma revisão jurídica.</p></div>}
       </section> : activeTab==='Início' ? <>
         <section className="welcome-row"><div><div className="eyebrow"><Sparkles size={15}/> SEU ESPAÇO DE BEM-ESTAR</div><h1>Oi! Que bom ter você <span>por aqui.</span></h1><p>Seu progresso não precisa ser perfeito. Só precisa ser seu. 💚</p></div><div className="date-pill"><span>HOJE É UM BOM DIA</span><strong>para recomeçar</strong><Leaf size={26}/></div></section>
         <section className="hero-card"><div className="hero-copy"><span className="hero-kicker"><Flame size={15}/> SUA JORNADA, SEU TEMPO</span><h2>O segredo é continuar,<br/>mesmo que <em>devagar.</em></h2><p>Cuide dos seus hábitos, celebre suas pequenas vitórias e construa uma rotina que faz sentido para você.</p><button className="hero-btn" onClick={()=>setActiveTab('Hábitos')}>Ver meus hábitos <ArrowRight size={17}/></button></div><div className="hero-art"><div className="sun-shape"/><div className="plant plant-one">✳</div><div className="plant plant-two">✦</div><div className="art-card"><span>LEMBRETE DO DIA</span><strong>Você já está<br/>fazendo acontecer.</strong><Heart size={19} fill="currentColor"/></div><div className="art-circle">♡</div></div></section>
         <div className="section-heading"><div><span className="eyebrow">SEU DIA EM EQUILÍBRIO</span><h2>Seu resumo de hoje</h2></div><button className="text-btn" onClick={()=>setActiveTab('Progresso')}>Ver progresso <ArrowRight size={15}/></button></div>
         <section className="stats-grid">
-          <article className="stat-card progress-stat"><div className="stat-top"><span>Hábitos concluídos</span><span className="stat-icon mint"><Check size={18}/></span></div><div className="stat-value">{completed}<small> / {habits.length}</small></div><div className="progress-track"><span style={{width:progress+'%'}}/></div><div className="stat-foot"><b>{progress}%</b> do seu dia concluído</div></article>
-          <article className="stat-card"><div className="stat-top"><span>Sequência atual</span><span className="stat-icon peach"><Flame size={18}/></span></div><div className="stat-value">2 <small>dias</small></div><div className="stat-foot"><span className="positive"><TrendingDown size={14}/> Continue assim!</span></div></article>
+          <article className="stat-card progress-stat"><div className="stat-top"><span>Hábitos concluídos</span><span className="stat-icon mint"><Check size={18}/></span></div><div className="stat-value"><CountUp value={completed}/><small> / {habits.length}</small></div><div className="progress-track"><span style={{width:progress+'%'}}/></div><div className="stat-foot"><b>{progress}%</b> do seu dia concluído</div></article>
+          <article className="stat-card"><div className="stat-top"><span>Sequência atual</span><span className="stat-icon peach"><Flame size={18}/></span></div><div className="stat-value"><CountUp value={habitStreak}/> <small>{habitStreak===1?'dia':'dias'}</small></div><div className="stat-foot"><span className="positive"><Flame size={14}/> {habitStreak?'Recorde: '+bestHabitStreak+(bestHabitStreak===1?' dia':' dias'):'Conclua um hábito hoje para começar'}</span></div></article>
           <article className="stat-card"><div className="stat-top"><span>Último peso registrado</span><span className="stat-icon lilac"><Scale size={18}/></span></div><div className="stat-value">{latestWeight ? latestWeight.toLocaleString('pt-BR') : '—'} <small>{latestWeight?'kg':'kg'}</small></div><div className="stat-foot"><button className="inline-action" onClick={()=>setShowWeight(true)}>{latestWeight?'Atualizar registro':'Adicionar registro'} <Plus size={13}/></button></div></article>
         </section>
         <section className="lower-grid"><div className="panel habits-panel"><div className="panel-heading"><div><span className="eyebrow">PASSO A PASSO</span><h3>Seus hábitos de hoje</h3></div><button className="round-arrow" onClick={()=>setActiveTab('Hábitos')}><ArrowRight size={17}/></button></div><div className="habit-list">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="all-habits" onClick={()=>setActiveTab('Hábitos')}>Ver todos os hábitos <ArrowRight size={15}/></button></div>
-        <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{week.map((day,i)=><div className="day-column" key={day.d}><div className="bar-wrap"><div className={'bar '+(i===5?'bar-highlight':'')} style={{height:day.v+'%'}}>{i===5&&<span>+</span>}</div></div><small>{day.d}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p><strong>Seu ritmo está valendo!</strong><br/>Cada movimento é uma conquista.</p></div></div></section>
+        <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{movementWeek.map(day=><div className="day-column" key={day.date} title={day.short+': '+day.minutes+' min de atividade'+(day.workouts?' · '+day.workouts+(day.workouts>1?' treinos':' treino'):'')}><div className="bar-wrap"><div className={'bar '+(day.isToday?'bar-highlight':'')} style={{height:(day.minutes?Math.max(8,day.minutes/movementMax*100):0)+'%'}}>{day.workouts>0&&<span>✓</span>}</div></div><small>{day.label}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p>{movementActiveDays?<><strong>{movementTotalMinutes} min de atividade em {movementActiveDays} {movementActiveDays>1?'dias':'dia'}.</strong><br/>Barras mostram minutos registrados; ✓ indica treino concluído.</>:<><strong>Nenhuma atividade registrada nesta semana.</strong><br/>Registre caminhadas, treinos e outras atividades para ver seu ritmo aqui.</>}</p></div></div></section>
       </> : activeTab==='Atividades' ? <section className="subpage activity-page">
         <div className="eyebrow"><Footprints size={15}/> MOVIMENTO NO SEU RITMO</div>
         <h1>Cada passo <span>conta.</span></h1>
         <p className="sub-intro">Registre seus passos, caminhadas e pedaladas. Acompanhe o que você fez hoje e celebre a constância.</p>
         <div className="activity-stats">
           <article className="stat-card calorie-stat"><div className="stat-top"><span>Calorias em atividades</span><span className="stat-icon peach"><Flame size={18}/></span></div><div className="stat-value">{todayActivityCalories.toLocaleString('pt-BR')} <small>kcal</small></div><div className="stat-foot">Gasto estimado nos exercícios de hoje</div></article>
-          <article className="stat-card step-card"><div className="stat-top"><span>Passos de hoje</span><span className="stat-icon mint"><Footprints size={18}/></span></div><div className="stat-value">{todaySteps.toLocaleString('pt-BR')} <small>passos</small></div><div className="progress-track"><span style={{width:Math.min(100,todaySteps/stepGoal*100)+'%'}}/></div><div className="stat-foot">{Math.round(todaySteps/stepGoal*100)}% da meta diária</div></article>
+          <article className="stat-card step-card"><div className="stat-top"><span>Passos de hoje</span><span className="stat-icon mint"><Footprints size={18}/></span></div><div className="stat-value"><CountUp value={todaySteps}/> <small>passos</small></div><div className="progress-track"><span style={{width:Math.min(100,todaySteps/stepGoal*100)+'%'}}/></div><div className="stat-foot">{Math.round(todaySteps/stepGoal*100)}% da meta diária</div></article>
           <article className="stat-card"><div className="stat-top"><span>Tempo em movimento</span><span className="stat-icon peach"><Clock3 size={18}/></span></div><div className="stat-value">{todayActiveMinutes} <small>min</small></div><div className="stat-foot">Atividades registradas hoje</div></article>
           <article className="stat-card"><div className="stat-top"><span>Distância registrada</span><span className="stat-icon lilac"><Route size={18}/></span></div><div className="stat-value">{todayDistance.toLocaleString('pt-BR',{maximumFractionDigits:1})} <small>km</small></div><div className="stat-foot">Soma das atividades de hoje</div></article>
         </div>
@@ -1513,30 +1632,37 @@ export default function App() {
           <div><span className="eyebrow">CONSUMO REGISTRADO HOJE</span><div className="calorie-total">{caloriesToday.toLocaleString('pt-BR')} <small>kcal</small></div><p>{todayMeals.length} {todayMeals.length===1?'item registrado':'itens registrados'} hoje</p></div>
           <span className="calorie-icon"><Flame size={25}/></span>
         </div>
-        <div className="nutrition-disclaimer"><Heart size={16}/><p>As calorias são estimativas e variam conforme marcas, preparo e tamanho das porções. Este diário registra o que você adicionar; não define uma meta calórica nem substitui orientação de nutricionista.</p></div>
+        <div className="nutrition-disclaimer"><Heart size={16}/><p>As calorias são estimativas e variam conforme marcas, preparo e tamanho das porções. As metas exibidas são estimativas de referência (equação de Mifflin-St Jeor) e não substituem a orientação de um nutricionista.</p></div>
+        {nutritionTargets?<div className="panel nutrition-targets">
+          <div className="panel-heading"><div><span className="eyebrow">SUA META ESTIMADA</span><h3>{nutritionProfile.goal==='Emagrecer'?'Déficit leve para emagrecer':nutritionProfile.goal==='Ganhar massa'?'Superávit leve para ganhar massa':'Equilíbrio do dia'}</h3></div><span className="week-badge"><Target size={14}/> {nutritionTargets.calories.toLocaleString('pt-BR')} kcal/dia</span></div>
+          <div className="target-ring-row"><div className={'target-ring'+(caloriesToday>nutritionTargets.calories?' over':'')} style={{'--pct':Math.min(100,caloriesToday/nutritionTargets.calories*100)+'%'}}><div><strong><CountUp value={Math.max(0,nutritionTargets.calories-caloriesToday)}/></strong><small>{caloriesToday>nutritionTargets.calories?'kcal acima':'kcal restantes'}</small></div></div>
+          <div className="macro-targets">{[['Proteína',nutritionTargets.protein,todayMeals.reduce((n,m)=>n+(Number(m.protein)||0),0),'protein'],['Carboidratos',nutritionTargets.carbs,todayMeals.reduce((n,m)=>n+(Number(m.carbs)||0),0),'carbs'],['Gorduras',nutritionTargets.fat,todayMeals.reduce((n,m)=>n+(Number(m.fat)||0),0),'fat']].map(([label,goal,eaten,key])=><div className={'macro-target macro-'+key} key={key}><div><span>{label}</span><b>{Math.round(eaten)} / {goal} g</b></div><div className="macro-bar"><i style={{width:Math.min(100,goal?eaten/goal*100:0)+'%'}}/></div></div>)}
+          <p className="activity-hint">Gasto basal ≈ {nutritionTargets.bmr.toLocaleString('pt-BR')} kcal · gasto diário estimado ≈ {nutritionTargets.tdee.toLocaleString('pt-BR')} kcal. Registros manuais não informam macronutrientes. Meta de água: {waterGoal.toLocaleString('pt-BR')} ml.</p></div></div>
+        </div>:<div className="panel nutrition-targets nutrition-targets-empty"><Target size={20}/><div><strong>Descubra sua meta diária</strong><p>Preencha seu perfil alimentar abaixo para ver uma estimativa de calorias, proteínas, carboidratos, gorduras e água.</p></div></div>}
         <div className="panel nutrition-profile">
           <div className="panel-heading"><div><span className="eyebrow">PERSONALIZE SEU CONTEXTO</span><h3>Meu perfil alimentar</h3></div><span className="week-badge">{profileReady?'Perfil salvo':'Preencha seus dados'}</span></div>
           <p className="profile-intro">Informe seus dados para deixar seu contexto registrado e facilitar uma orientação nutricional mais adequada.</p>
           <form className="nutrition-profile-form" onSubmit={saveNutritionProfile}>
-            <div><label htmlFor="nutrition-age">Idade (anos)</label><input id="nutrition-age" type="number" min="13" max="100" placeholder="Ex.: 30" value={profileDraft.age||''} onChange={e=>setProfileDraft(old=>({...old,age:e.target.value}))} required/></div>
+            <div><label htmlFor="nutrition-age">Idade (anos)</label><input id="nutrition-age" type="number" min="18" max="100" placeholder="Ex.: 30" value={profileDraft.age||''} onChange={e=>setProfileDraft(old=>({...old,age:e.target.value}))} required/></div>
             <div><label htmlFor="nutrition-height">Altura (cm)</label><input id="nutrition-height" type="number" min="100" max="230" placeholder="Ex.: 170" value={profileDraft.height||''} onChange={e=>setProfileDraft(old=>({...old,height:e.target.value}))} required/></div>
             <div><label htmlFor="nutrition-weight">Peso (kg)</label><input id="nutrition-weight" inputMode="decimal" placeholder="Ex.: 72,5" value={profileDraft.weight||''} onChange={e=>setProfileDraft(old=>({...old,weight:e.target.value}))} required/></div>
+            <div><label htmlFor="nutrition-sex">Sexo biológico (para o cálculo)</label><select id="nutrition-sex" value={profileDraft.sex||''} onChange={e=>setProfileDraft(old=>({...old,sex:e.target.value}))}><option value="">Prefiro não informar</option><option value="Feminino">Feminino</option><option value="Masculino">Masculino</option></select></div>
             <div><label htmlFor="nutrition-activity">Nível de atividade</label><select id="nutrition-activity" value={profileDraft.activity||''} onChange={e=>setProfileDraft(old=>({...old,activity:e.target.value}))} required><option value="">Selecione</option><option value="Baixo">Baixo — rotina mais sentada</option><option value="Leve">Leve — movimento ocasional</option><option value="Moderado">Moderado — exercícios regulares</option><option value="Alto">Alto — treinos frequentes</option></select></div>
             <div className="profile-goal"><label htmlFor="nutrition-goal">Objetivo</label><select id="nutrition-goal" value={profileDraft.goal||''} onChange={e=>setProfileDraft(old=>({...old,goal:e.target.value}))} required><option value="">Selecione</option><option value="Emagrecer">Emagrecer</option><option value="Manter">Manter o peso</option><option value="Ganhar massa">Ganhar massa muscular</option><option value="Melhorar hábitos">Melhorar hábitos</option></select></div>
             <button className="primary-small profile-save" type="submit"><Check size={15}/> Salvar perfil</button>
           </form>
           {profileReady&&<p className="profile-saved-note">Perfil registrado: {nutritionProfile.age} anos · {nutritionProfile.height} cm · {nutritionProfile.weight} kg · atividade {nutritionProfile.activity.toLowerCase()} · objetivo: {nutritionProfile.goal.toLowerCase()}.</p>}
-          <p className="activity-hint">Seus dados ficam salvos somente neste navegador. Eles não geram automaticamente uma dieta ou uma prescrição de porções. Para ajustar quantidades ao seu corpo, rotina e saúde com segurança, procure um nutricionista. Para menores de 18 anos, as porções devem ser orientadas por profissional.</p>
+          <p className="activity-hint">{authUser?'Seus dados ficam salvos na sua conta e sincronizados entre aparelhos.':'No modo visitante, seus dados ficam salvos somente neste aparelho.'} A meta estimada não é uma dieta nem uma prescrição de porções. Para ajustar quantidades ao seu corpo, rotina e saúde com segurança, procure um nutricionista. Para menores de 18 anos, as porções devem ser orientadas por profissional.</p>
         </div>
         <div className="panel meal-library">
           <div className="panel-heading"><div><span className="eyebrow">IDEIAS PARA SUAS REFEIÇÕES</span><h3>Escolha o que combina com você</h3></div></div>
           <input className="meal-search" type="search" value={mealSearch} onChange={e=>setMealSearch(e.target.value)} placeholder="Pesquisar refeição ou alimento..." aria-label="Pesquisar refeição ou alimento"/>
           <div className="meal-categories">{mealCategories.map(category=><button key={category} className={mealCategory===category?'meal-category active':'meal-category'} onClick={()=>setMealCategory(category)}>{category}</button>)}</div>
-          <div className="meal-grid">{mealSuggestions.filter(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR')))).map(meal=><article className="meal-card" key={meal.id}><button type="button" className="meal-photo-button" onClick={()=>setSelectedMedia({src:meal.image,title:meal.name,caption:meal.category+' · imagem ilustrativa'})} aria-label={'Ampliar imagem de '+meal.name}><img className="meal-photo" src={meal.image} alt={meal.name} loading="lazy"/><span>Ver foto <span aria-hidden="true">↗</span></span></button><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-macros"><span><b>{meal.id==='chicken-rice'?39:meal.id==='fish'?34:meal.id==='lentils'?19:meal.id==='oats'?14:meal.id==='eggs'?19:meal.id==='tapioca'?12:meal.id==='fruit-yogurt'?10:meal.id==='nuts'?6:meal.id==='sandwich'?24:meal.id==='omelet'?21:meal.id==='soup'?29:16}g</b> proteína</span><span><b>{meal.id==='chicken-rice'?58:meal.id==='fish'?48:meal.id==='lentils'?62:meal.id==='oats'?46:meal.id==='eggs'?31:meal.id==='tapioca'?43:meal.id==='fruit-yogurt'?25:meal.id==='nuts'?25:meal.id==='sandwich'?30:meal.id==='omelet'?12:meal.id==='soup'?32:48}g</b> carboidratos</span><span><b>{meal.id==='chicken-rice'?10:meal.id==='fish'?12:meal.id==='lentils'?11:meal.id==='oats'?7:meal.id==='eggs'?17:meal.id==='tapioca'?8:meal.id==='fruit-yogurt'?5:meal.id==='nuts'?11:meal.id==='sandwich'?7:meal.id==='omelet'?18:meal.id==='soup'?8:10}g</b> gorduras</span></div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
+          <div className="meal-grid">{mealSuggestions.filter(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR')))).map(meal=><article className="meal-card" key={meal.id}><button type="button" className="meal-photo-button" onClick={()=>setSelectedMedia({src:meal.image,title:meal.name,caption:meal.category+' · imagem ilustrativa'})} aria-label={'Ampliar imagem de '+meal.name}><img className="meal-photo" src={meal.image} alt={meal.name} loading="lazy"/><span>Ver foto <span aria-hidden="true">↗</span></span></button><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-macros"><span><b>{meal.protein}g</b> proteína</span><span><b>{meal.carbs}g</b> carboidratos</span><span><b>{meal.fat}g</b> gorduras</span></div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
           {!mealSuggestions.some(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR'))))&&<p className="activity-hint">Nenhuma refeição encontrada. Tente outro alimento ou termo.</p>}
           <p className="activity-hint">* Calorias e macronutrientes são estimativas por receita. Pesos de arroz, feijão, carnes, legumes e grãos referem-se ao alimento pronto/cozido, salvo indicação contrária. As quantidades são exemplos gerais para adultos, não uma dieta individualizada; ajuste individual exige avaliação nutricional.</p>
         </div>
-        <div className="panel meal-planner-panel"><div className="panel-heading"><div><span className="eyebrow">ORGANIZE SUA ROTINA</span><h3>Planejamento semanal de refeições</h3></div><span className="week-badge">{mealPlan.length} planejadas</span></div><form className="meal-planner-form" onSubmit={addPlannedMeal}><select aria-label="Dia da semana" value={planDay} onChange={e=>setPlanDay(e.target.value)}>{['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'].map(day=><option key={day}>{day}</option>)}</select><select aria-label="Refeição planejada" value={planMealId} onChange={e=>setPlanMealId(e.target.value)}>{mealSuggestions.map(meal=><option key={meal.id} value={meal.id}>{meal.category} · {meal.name}</option>)}</select><button className="primary-small" type="submit"><Plus size={15}/> Planejar refeição</button></form><div className="meal-plan-list">{['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'].map(day=>{const items=mealPlan.filter(item=>item.day===day);return <div className="meal-plan-day" key={day}><strong>{day}</strong>{items.length?items.map(item=><div className="meal-plan-item" key={item.id}><span>{item.category} · {item.name}<small>{item.calories} kcal estimadas</small></span><button type="button" onClick={()=>addPlannedToDiary(item)} title="Adicionar ao diário"><Check size={15}/></button><button type="button" onClick={()=>removePlannedMeal(item.id)} title="Remover do planejamento"><Trash2 size={15}/></button></div>):<small className="meal-plan-empty">Nenhuma refeição planejada</small>}</div>})}</div><p className="activity-hint">O planejamento é uma ferramenta de organização, não uma prescrição nutricional. Você pode adicionar a refeição ao diário no dia em que consumi-la.</p></div>
+        {allowFeature('mealPlanner')?<><div className="panel meal-planner-panel"><div className="panel-heading"><div><span className="eyebrow">ORGANIZE SUA ROTINA</span><h3>Planejamento semanal de refeições</h3></div><span className="week-badge">{mealPlan.length} planejadas</span></div><form className="meal-planner-form" onSubmit={addPlannedMeal}><select aria-label="Dia da semana" value={planDay} onChange={e=>setPlanDay(e.target.value)}>{['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'].map(day=><option key={day}>{day}</option>)}</select><select aria-label="Refeição planejada" value={planMealId} onChange={e=>setPlanMealId(e.target.value)}>{mealSuggestions.map(meal=><option key={meal.id} value={meal.id}>{meal.category} · {meal.name}</option>)}</select><button className="primary-small" type="submit"><Plus size={15}/> Planejar refeição</button></form><div className="meal-plan-list">{['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'].map(day=>{const items=mealPlan.filter(item=>item.day===day);return <div className="meal-plan-day" key={day}><strong>{day}</strong>{items.length?items.map(item=><div className="meal-plan-item" key={item.id}><span>{item.category} · {item.name}<small>{item.calories} kcal estimadas</small></span><button type="button" onClick={()=>addPlannedToDiary(item)} title="Adicionar ao diário"><Check size={15}/></button><button type="button" onClick={()=>removePlannedMeal(item.id)} title="Remover do planejamento"><Trash2 size={15}/></button></div>):<small className="meal-plan-empty">Nenhuma refeição planejada</small>}</div>})}</div><p className="activity-hint">O planejamento é uma ferramenta de organização, não uma prescrição nutricional. Você pode adicionar a refeição ao diário no dia em que consumi-la.</p></div></>:<LockedFeature plan="Pro" title="Planejamento semanal de refeições" onUpgrade={()=>setActiveTab('Planos')}/>}
         <div className="panel water-panel">
           <div className="panel-heading"><div><span className="eyebrow">HIDRATAÇÃO</span><h3>Água ao longo do dia</h3></div><span className="week-badge">{todayWater.toLocaleString('pt-BR')} / {waterGoal.toLocaleString('pt-BR')} ml</span></div>
           <div className="water-progress"><div style={{width:Math.min(100,todayWater/waterGoal*100)+'%'}}/></div>
@@ -1562,14 +1688,14 @@ export default function App() {
       </section> : activeTab==='Planos' ? <section className="subpage plans-page">
         <div className="eyebrow"><Sparkles size={15}/> ESCOLHA SUA JORNADA</div>
         <h1>Seu progresso merece <span>o plano certo.</span></h1>
-        <p className="sub-intro">O plano Gratuito continua disponível. Básico, Pro e Ultra permanecem bloqueados até que o sistema de pagamentos e a validação segura das assinaturas estejam ativos.</p>
+        <p className="sub-intro">Cada plano tem seu selo e seus treinos exclusivos. O Gratuito continua disponível; a contratação de Básico, Pro e Ultra será liberada assim que os pagamentos seguros estiverem ativos.</p>
         <div className="billing-toggle" aria-label="Periodicidade de cobrança"><button className={billingCycle==='Mensal'?'active':''} onClick={()=>setBillingCycle('Mensal')}>Mensal</button><button className={billingCycle==='Semestral'?'active':''} onClick={()=>setBillingCycle('Semestral')}>Semestral</button><button className={billingCycle==='Anual'?'active':''} onClick={()=>setBillingCycle('Anual')}>Anual</button></div>
-        <div className="plans-grid">{subscriptionPlans.map(plan=><article className={'plan-card '+(plan.highlight?'plan-featured':'')} key={plan.id}>
-          <span className="plan-tag">{plan.tag}</span><h3>{plan.name}</h3><p>{plan.description}</p>
+        <div className="plans-grid">{subscriptionPlans.map(plan=><article className={'plan-card tier-'+tierKey(plan.name)+(plan.highlight?' plan-featured':'')+((accountProfile.plan||'Gratuito')===plan.name?' current-plan':'')} key={plan.id}>{(accountProfile.plan||'Gratuito')===plan.name&&<span className="current-plan-ribbon">Seu plano</span>}
+          <span className="plan-tag">{plan.tag}</span><div className="plan-title"><h3>{plan.name}</h3><PlanBadge plan={plan.name} size="md" showLabel={false}/></div><p>{plan.description}</p>
           <div className="plan-price">{billingCycle==='Anual'?plan.annualPrice:billingCycle==='Semestral'?plan.semiannualPrice:plan.monthlyPrice}<small>{plan.id==='free'?'':billingCycle==='Anual'?' à vista / ano':billingCycle==='Semestral'?' à vista / 6 meses':' por mês'}</small>{billingCycle==='Anual'&&plan.annualEquivalent&&<small className="plan-price-equivalent">Equivale a {plan.annualEquivalent}</small>}{billingCycle==='Semestral'&&plan.semiannualEquivalent&&<small className="plan-price-equivalent">Equivale a {plan.semiannualEquivalent}</small>}</div>
           <div className="plan-divider"/>
           <strong className="plan-includes">O que está incluído</strong>
-          <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/><span>{feature}</span></li>)}</ul>
+          <ul>{plan.features.map(feature=><li key={feature}><Check size={15}/><span>{feature}</span></li>)}</ul>{plan.id!=='free'&&<div className="plan-programs"><strong><Dumbbell size={14}/> Treinos exclusivos</strong><div>{planProgramNames(plan.name).map(name=><span key={name}>{name}</span>)}</div></div>}
           <button type="button" className={plan.id==='free'?'plan-cta current':'plan-cta'} disabled={plan.id!=='free'} onClick={()=>plan.id==='free'&&notify('Você já pode aproveitar o plano Gratuito!')}>{plan.id==='free'?'Plano gratuito disponível':<><Lock size={15}/> Assinatura bloqueada</>}</button>
         </article>)}</div>
         <div className="plans-footnote"><Heart size={16}/><p>O MurcheiFit oferece ferramentas de organização e acompanhamento, sem promessas milagrosas. Valores sugeridos: cobrança mensal recorrente, semestral à vista (6 meses) ou anual à vista. A contratação será ativada após a integração segura dos pagamentos.</p></div>
@@ -1578,16 +1704,28 @@ export default function App() {
         <h1>Seu próximo treino <span>começa aqui.</span></h1>
         <p className="sub-intro">Escolha o tipo de treino e seu nível. Use as sugestões como ponto de partida e ajuste cargas e movimentos com orientação profissional.</p>
         <div className="exclusive-programs">
-          <div className="panel-heading"><div><span className="eyebrow">PROGRAMAS PREMIUM</span><h3>Treinos exclusivos por assinatura</h3></div><span className="week-badge">3 planos</span></div>
-          <p className="sub-intro">Cada assinatura terá uma programação própria. Abaixo você pode conhecer a estrutura; o acesso aos treinos completos será liberado quando a assinatura estiver ativa.</p>
-          <div className="exclusive-program-grid">{exclusiveWorkoutPrograms.map(program=><article className="panel exclusive-program-card" key={program.id}>
-            <div className="exclusive-program-top"><span className="level-pill">{program.name}</span><span className="exclusive-lock"><Lock size={14}/> Exclusivo</span></div>
-            <h3>{program.tag}</h3><p>{program.description}</p>
-            <div className="exclusive-program-meta"><span>{program.level}</span><span>{program.frequency}</span></div>
-            <div className="premium-locked-content"><Lock size={22}/><strong>Conteúdo exclusivo bloqueado</strong><span>Os treinos, exercícios e detalhes deste programa só serão exibidos após a confirmação de uma assinatura ativa.</span></div>
-            <button type="button" className="plan-cta" onClick={()=>setActiveTab('Planos')}><Lock size={15}/> Ver plano {program.name}</button>
-          </article>)}</div>
-          <p className="workout-note"><Lock size={15}/> Todos os programas pagos estão bloqueados neste momento. Nenhum acesso premium será liberado por seleção manual ou por dados salvos no navegador; a liberação dependerá da confirmação segura do pagamento.</p>
+          <div className="panel-heading"><div><span className="eyebrow">PROGRAMAS PREMIUM</span><h3>Treinos exclusivos por assinatura</h3></div><span className="week-badge"><Sparkles size={14}/> {exclusiveWorkoutPrograms.length} programas</span></div>
+          <p className="sub-intro">Cada plano tem programas próprios com progressão semanal. Planos superiores incluem os programas dos anteriores.</p>
+          <div className="exclusive-program-grid">{exclusiveWorkoutPrograms.map(program=>{const unlocked=programUnlocked(program);const totalExercises=program.sessions.reduce((n,x)=>n+x.exercises.length,0);return <article className={'panel exclusive-program-card tier-'+tierKey(program.plan)+(unlocked?' unlocked':'')+(selectedProgramId===program.id?' selected':'')} key={program.id}>
+            <div className="exclusive-program-top"><PlanBadge plan={program.plan}/>{unlocked?<span className="exclusive-unlocked"><Check size={14}/> Liberado</span>:<span className="exclusive-lock"><Lock size={14}/> Exclusivo</span>}</div>
+            <h3>{program.name}</h3><span className="exclusive-tagline">{program.tag}</span><p>{program.goal}</p>
+            <div className="exclusive-program-meta"><span><Target size={12}/> {program.level}</span><span><CalendarDays size={12}/> {program.frequency}</span><span><Clock3 size={12}/> {program.weeks} semanas</span><span><Dumbbell size={12}/> {totalExercises} exercícios</span></div>
+            <ul className={'exclusive-session-preview'+(unlocked?'':' locked')}>{program.sessions.map(session=><li key={session.name}><strong>{session.name}</strong><small>{session.focus}</small></li>)}</ul>
+            {unlocked?<button type="button" className="btn-3d" onClick={()=>{setSelectedProgramId(selectedProgramId===program.id?null:program.id);setOpenSessionIndex(0);setExpandedProgramExercise(null);}}>{selectedProgramId===program.id?'Fechar programa':'Abrir programa'} <ArrowRight size={15}/></button>:<button type="button" className="btn-3d btn-3d-ghost" onClick={()=>setActiveTab('Planos')}><Lock size={15}/> Disponível no plano {program.plan}</button>}
+          </article>;})}</div>
+          {selectedProgram&&programUnlocked(selectedProgram)&&(()=>{const session=selectedProgram.sessions[openSessionIndex]||selectedProgram.sessions[0];return <div className={'panel program-viewer tier-'+tierKey(selectedProgram.plan)}>
+            <div className="panel-heading"><div><span className="eyebrow">PROGRAMA {selectedProgram.plan.toUpperCase()} · {selectedProgram.weeks} SEMANAS</span><h3>{selectedProgram.name}</h3></div><PlanBadge plan={selectedProgram.plan} size="lg" showLabel={false}/></div>
+            <p className="program-progression"><Sparkles size={15}/><span><strong>Progressão:</strong> {selectedProgram.progression}</span></p>
+            <div className="session-tabs" role="tablist">{selectedProgram.sessions.map((item,index)=><button type="button" role="tab" aria-selected={openSessionIndex===index} key={item.name} className={openSessionIndex===index?'active':''} onClick={()=>{setOpenSessionIndex(index);setExpandedProgramExercise(null);}}>{item.name}</button>)}</div>
+            <p className="program-session-focus"><Target size={14}/> {session.focus}</p>
+            <div className="program-exercises">{session.exercises.map((item,index)=>{const key=session.name+'-'+index;const open=expandedProgramExercise===key;const guide=exerciseGuide(item.name);return <div className={'program-exercise'+(open?' open':'')} key={key}>
+              <button type="button" className="program-exercise-main" onClick={()=>setExpandedProgramExercise(open?null:key)} aria-expanded={open}><ExerciseThumb name={item.name}/><span className="program-exercise-copy">{item.group&&<span className="exercise-group">{item.group}</span>}<strong>{item.name}</strong><small>{item.sets>1?item.sets+' × '+item.reps:item.reps} · descanso {item.rest}</small></span><ChevronDown size={16} className="program-exercise-chevron"/></button>
+              <RestTimer rest={item.rest}/>
+              {open&&<div className="program-exercise-detail"><ExerciseIllustration name={item.name}/><p><strong>Como executar:</strong> {guide.steps}</p><p><strong>Músculos:</strong> {guide.muscles}</p><p><strong>Respiração:</strong> {guide.breathing}</p><p><strong>Evite:</strong> {guide.avoid}</p></div>}
+            </div>;})}</div>
+            <button type="button" className="btn-3d btn-3d-success" onClick={()=>completeProgramSession(selectedProgram,session)}><Check size={16}/> Concluir sessão {session.name}</button>
+          </div>;})()}
+          <p className="workout-note"><ShieldCheck size={15}/> {PAYMENTS_ACTIVE?'Os programas são liberados conforme a assinatura confirmada pelo servidor.':'A liberação dos programas depende de uma assinatura confirmada pelo servidor. Nenhum acesso é liberado por dados salvos no navegador.'}</p>
         </div>
         <div className="workout-filters workout-filter-grid">
           <div><label htmlFor="workout-type">Categoria</label><select id="workout-type" value={workoutType} onChange={e=>{const next=e.target.value;setWorkoutType(next);setWorkoutOptionId(workoutOptions[next][0].id);}}>{workoutTypes.map(type=><option key={type.id} value={type.id}>{type.label}</option>)}</select></div>
@@ -1601,24 +1739,31 @@ export default function App() {
         </div>
         <div className="panel workout-list">
           <div className="panel-heading"><div><span className="eyebrow">SÉRIE SUGERIDA</span><h3>{workoutOption.name}</h3></div><span className="week-badge">{workoutExercises.length} exercícios</span></div>
-          {workoutExercises.map(({name,sets,rest},index)=>{const guide=exerciseGuide(name);return <article className="exercise-guide-card" key={name}><ExerciseIllustration name={name}/><div className="exercise-row"><span className="exercise-number">{String(index+1).padStart(2,'0')}</span><div className="exercise-name"><strong>{name}</strong><small>{sets}</small></div><span className="exercise-rest">Descanso<strong>{rest}</strong></span></div><div className="exercise-guide-copy"><p><strong>Como executar:</strong> {guide.steps}</p><p><strong>Músculos trabalhados:</strong> {guide.muscles}</p><p><strong>Respiração:</strong> {guide.breathing}</p><p><strong>Erros a evitar:</strong> {guide.avoid}</p><a href={'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' execução correta exercício') } target="_blank" rel="noreferrer"> <span aria-hidden="true">▶</span> Assistir demonstrações em vídeo</a></div></article>})}
+          {workoutExercises.map(({name,sets,rest},index)=>{const guide=exerciseGuide(name);return <article className="exercise-guide-card" key={name}><ExerciseIllustration name={name}/><div className="exercise-row"><span className="exercise-number">{String(index+1).padStart(2,'0')}</span><div className="exercise-name"><strong>{name}</strong><small>{sets}</small></div><span className="exercise-rest">Descanso<strong>{rest}</strong></span></div><RestTimer rest={rest}/><div className="exercise-guide-copy"><p><strong>Como executar:</strong> {guide.steps}</p><p><strong>Músculos trabalhados:</strong> {guide.muscles}</p><p><strong>Respiração:</strong> {guide.breathing}</p><p><strong>Erros a evitar:</strong> {guide.avoid}</p><a href={'https://www.youtube.com/results?search_query='+encodeURIComponent(name+' execução correta exercício') } target="_blank" rel="noreferrer"> <span aria-hidden="true">▶</span> Assistir demonstrações em vídeo</a></div></article>})}
           <div className="workout-note"><Sparkles size={16}/><p><strong>Orientação para {workoutLevel}:</strong> {workoutSettings.note} Faça aquecimento, priorize a técnica e interrompa se sentir dor, tontura ou mal-estar.</p></div>
           <button type="button" className="primary-small workout-complete" onClick={saveCompletedWorkout}><Check size={16}/> Registrar treino como realizado</button>
         </div>
-        <div className="panel workout-history">
+        {allowFeature('workoutHistory')?<><div className="panel workout-history">
           <div className="panel-heading"><div><span className="eyebrow">SUA EVOLUÇÃO</span><h3>Histórico de treinos realizados</h3></div><span className="week-badge">{workoutHistory.length} registros</span></div>
           {workoutHistory.length?workoutHistory.slice(0,20).map(item=><div className="workout-history-item" key={item.id}><div className="history-date"><strong>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</strong><small>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'})}</small></div><div className="history-workout-copy"><strong>{item.name}</strong><small>{item.category} · {item.level} · {item.exercises?.length||0} exercícios</small></div><button type="button" className="planner-remove" onClick={()=>removeWorkoutRecord(item.id)} aria-label="Remover registro"><Trash2 size={15}/></button></div>):<div className="planner-empty"><Trophy size={21}/><span>Quando concluir um treino, toque em “Registrar treino como realizado” para começar seu histórico.</span></div>}
           {workoutHistory.length>20&&<p className="activity-hint">Mostrando os 20 registros mais recentes. Todos permanecem salvos neste dispositivo.</p>}
-        </div>
-        <div className="panel workout-planner">
+        </div></>:<LockedFeature plan="Básico" title="Histórico de treinos realizados" onUpgrade={()=>setActiveTab('Planos')}/>}
+        {allowFeature('workoutSchedule')?<><div className="panel workout-planner">
           <div className="panel-heading"><div><span className="eyebrow">ORGANIZE SUA SEMANA</span><h3>Minha agenda de treinos</h3></div><span className="week-badge">{currentWeekSchedule.filter(item=>item.done).length}/{currentWeekSchedule.length} concluídos</span></div>
           <p className="planner-intro">Selecione um dia e adicione o treino escolhido à sua programação. Sua agenda fica salva neste dispositivo.</p>
           <div className="planner-days">{weekScheduleDays.map(day=><button type="button" key={day.date} className={'planner-day '+(scheduleDate===day.date?'selected':'')+(day.date===todayKey()?' today':'')} onClick={()=>setScheduleDate(day.date)}><strong>{day.label}</strong><span>{day.short}</span><i>{currentWeekSchedule.some(item=>item.date===day.date)?'•':''}</i></button>)}</div>
           <button type="button" className="primary-small planner-add" onClick={addWorkoutToSchedule}><Plus size={15}/> Adicionar {workoutOption.name} em {new Date(scheduleDate+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</button>
           <div className="planner-list">{currentWeekSchedule.length?currentWeekSchedule.map(item=><div className={'planner-item '+(item.done?'completed':'')} key={item.id}><button type="button" className="planner-check" onClick={()=>toggleScheduledWorkout(item.id)} aria-label={item.done?'Marcar como pendente':'Marcar como concluído'}>{item.done?<Check size={15}/>:<span/>}</button><div><strong>{item.name}</strong><small>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})} · {item.category} · {item.level}</small></div><button type="button" className="planner-remove" onClick={()=>removeScheduledWorkout(item.id)} aria-label="Remover treino da agenda"><Trash2 size={15}/></button></div>):<div className="planner-empty"><CalendarDays size={21}/><span>Nenhum treino programado nesta semana. Monte sua rotina acima!</span></div>}</div>
-        </div>
+        </div></>:<LockedFeature plan="Básico" title="Agenda semanal de treinos" onUpgrade={()=>setActiveTab('Planos')}/>}
         <p className="workout-disclaimer">Os níveis são referências gerais, não uma avaliação física. Se você está começando, tem lesões, condições de saúde ou dúvidas sobre a execução, peça orientação a um profissional de educação física antes de realizar os exercícios.</p>
-      </section> : activeTab==='Hábitos' ? <section className="subpage"><div className="eyebrow"><Target size={15}/> CONSTRUA SUA ROTINA</div><h1>Pequenos hábitos,<br/><span>grandes conquistas.</span></h1><p className="sub-intro">Marque cada hábito conforme for concluindo. Sem cobrança, no seu tempo.</p><div className="habit-progress"><div><b>{completed} de {habits.length}</b><span>hábitos concluídos hoje</span></div><strong>{progress}%</strong></div><div className="panel full-habits">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="add-habit" onClick={addCustomHabit}><Plus size={17}/> Criar hábito personalizado</button></section> : <section className="subpage progress-page">
+      </section> : activeTab==='Hábitos' ? <section className="subpage habits-page"><div className="eyebrow"><Target size={15}/> CONSTRUA SUA ROTINA</div><h1>Pequenos hábitos,<br/><span>grandes conquistas.</span></h1><p className="sub-intro">Marque cada hábito ao concluir. Eles recomeçam a cada dia, e sua sequência mostra a constância.</p>
+        <div className="habit-overview">
+          <div className="habit-ring" style={{'--pct':progress+'%'}}><div><strong><CountUp value={progress}/>%</strong><small>{completed} de {habits.length} hoje</small></div></div>
+          <div className="habit-streak-card"><span className="streak-flame"><Flame size={24}/></span><div><strong><CountUp value={habitStreak}/> {habitStreak===1?'dia':'dias'}</strong><small>sequência atual · recorde de {bestHabitStreak} {bestHabitStreak===1?'dia':'dias'}</small></div></div>
+          <div className="habit-week" aria-label="Hábitos concluídos nos últimos 7 dias">{habitWeek.map(day=><div key={day.date} className={'habit-week-day'+(day.count?' active':'')+(day.date===currentDay?' today':'')} title={new Date(day.date+'T12:00:00').toLocaleDateString('pt-BR')+': '+day.count+' concluído(s)'}><i style={{'--fill':Math.min(1,day.count/Math.max(1,habits.length))}}/><small>{day.label}</small></div>)}</div>
+        </div>
+        <div className="panel full-habits">{habits.map(({id,title,detail,icon:Icon,done,tag,custom})=><div className="habit-row-wrap" key={id}><button className={'habit-row '+(done?'habit-done':'')} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>{custom&&<div className="habit-actions"><button type="button" aria-label={'Editar '+title} onClick={()=>setHabitModal({id,title,detail,tag})}><Pencil size={14}/></button><button type="button" aria-label={'Remover '+title} onClick={()=>removeCustomHabit(id)}><Trash2 size={14}/></button></div>}</div>)}</div>
+        <button className="add-habit" onClick={addCustomHabit}><Plus size={17}/> Criar hábito personalizado</button></section> : <section className="subpage progress-page">
         <div className="eyebrow"><TrendingDown size={15}/> PAINEL DE EVOLUÇÃO</div>
         <h1>Sua evolução <span>em movimento.</span></h1>
         <p className="sub-intro">Um panorama dos seus registros recentes. Cada dado representa um passo da sua jornada.</p>
@@ -1644,16 +1789,18 @@ export default function App() {
           <div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA</span><h3>Histórico de treinos</h3></div><span className="week-badge">{workoutHistory.length} no total</span></div>
           {workoutHistory.length?workoutHistory.slice(0,8).map(item=><div className="workout-history-item" key={item.id}><div className="history-date"><strong>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</strong><small>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'})}</small></div><div className="history-workout-copy"><strong>{item.name}</strong><small>{item.category} · {item.level}</small></div><Dumbbell size={16}/></div>):<div className="planner-empty"><Trophy size={21}/><span>Quando registrar treinos concluídos, eles aparecerão aqui.</span></div>}
         </div>
-        <div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Todos os registros de peso</h3></div></div>{entries.length?entries.slice().reverse().map((e,i)=><div className="history-row" key={i}><span className="history-dot"/><span>{e.date}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<p className="activity-hint">Nenhum peso registrado até agora.</p>}</div>
+        <div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Todos os registros de peso</h3></div></div>{sortedWeights.length?sortedWeights.slice().reverse().map((e,i)=><div className="history-row" key={e.date+'-'+(e.createdAt||i)}><span className="history-dot"/><span>{formatIsoDate(e.date)}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<p className="activity-hint">Nenhum peso registrado até agora.</p>}</div>
       </section>}
+      </div>
       <footer className="footer"><span>© 2026 MurcheiFit</span><span>Feito com cuidado, para sua jornada. <Heart size={13} fill="currentColor"/></span><span>Seu ritmo é o ritmo certo.</span></footer>
     </main>
     {selectedMedia&&<div className="media-lightbox" role="dialog" aria-modal="true" aria-label={selectedMedia.title} onClick={()=>setSelectedMedia(null)}><div className="media-lightbox-card" onClick={e=>e.stopPropagation()}><button type="button" className="media-lightbox-close" onClick={()=>setSelectedMedia(null)} aria-label="Fechar imagem"><X size={20}/></button><img src={selectedMedia.src} alt={selectedMedia.title}/><div><strong>{selectedMedia.title}</strong><p>{selectedMedia.caption}</p></div></div></div>}
-    <nav className="mobile-nav">{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'selected':''} onClick={()=>setActiveTab(label)}><Icon size={20}/><span>{label}</span></button>)}</nav>
+    <nav className="mobile-nav">{nav.filter(item=>mobilePrimaryTabs.includes(item.label)).map(({label,icon:Icon})=><button key={label} className={activeTab===label&&!moreMenuOpen?'selected':''} onClick={()=>{setActiveTab(label);setMoreMenuOpen(false);}}><Icon size={20}/><span>{label}</span></button>)}<button className={moreMenuOpen||!mobilePrimaryTabs.includes(activeTab)?'selected':''} onClick={()=>setMoreMenuOpen(open=>!open)} aria-expanded={moreMenuOpen} aria-label="Mais opções"><Menu size={20}/><span>Mais</span></button></nav>
     {authScreen&&<div className="auth-screen"><form className="auth-card" onSubmit={handleAuthSubmit}><div className="auth-brand"><span className="brand-mark"><Leaf size={24}/></span><strong>murchei<span>fit</span></strong></div><span className="eyebrow">BEM-VINDO À SUA JORNADA</span>
       <h1>{authMode==='login'?'Que bom ter você de volta.':authMode==='register'?'Crie sua conta.':authMode==='recover'?'Recupere seu acesso.':authMode==='verify'?'Confirme seu contato.':authMode==='newpassword'?'Nova senha.':'Digite o código recebido.'}</h1>
       <p>{authMode==='login'?'Entre com seu e-mail ou telefone e senha.':authMode==='register'?'Cadastre seus dados para começar a usar o MurcheiFit.':authMode==='recover'?'Informe o contato vinculado à sua conta.':authMode==='verify'?'Enviamos um código para confirmar que o contato é seu.':authMode==='newpassword'?'Crie uma senha segura para continuar.':'Informe o código recebido por SMS.'}</p>
       {authMode==='login'&&savedLoginAccounts.length>0&&<div className="saved-accounts"><span className="saved-accounts-title">CONTAS USADAS ANTERIORMENTE</span>{savedLoginAccounts.map(account=><button type="button" className={'saved-account'+(authIdentifier===account.identifier?' selected':'')} key={account.identifier} onClick={()=>{setAuthMethod(account.method);setAuthIdentifier(account.identifier);setAuthNotice('');}}><span className="saved-account-avatar">{account.name?.trim()?.charAt(0)?.toUpperCase()||'U'}</span><span><strong>{account.name}</strong><small>{account.identifier}</small></span><span className="saved-account-action">Usar</span></button>)}</div>}{authMode==='register'&&<label>Nome completo<input value={authName} onChange={e=>setAuthName(e.target.value)} placeholder="Como podemos chamar você?" required/></label>}
+      {authMode==='register'&&<label className="remember-session-option consent-option"><input type="checkbox" checked={privacyConsent} onChange={e=>setPrivacyConsent(e.target.checked)}/><span className="remember-session-check"><Check size={14}/></span><span><strong>Tenho 18 anos ou mais e aceito a <a href={import.meta.env.BASE_URL+'privacidade.html'} target="_blank" rel="noreferrer">Política de Privacidade</a></strong><small>Autorizo o tratamento dos meus dados de saúde (peso, alimentação, atividades e treinos) para uso no aplicativo. Posso revogar excluindo a conta.</small></span></label>}
       {['login','register','recover'].includes(authMode)&&<><div className="auth-method"><button type="button" className={authMethod==='email'?'active':''} onClick={()=>setAuthMethod('email')}><Mail size={15}/> E-mail</button><button type="button" className={authMethod==='phone'?'active':''} onClick={()=>setAuthMethod('phone')}><Phone size={15}/> Telefone</button></div><label>{authMethod==='email'?'E-mail':'Número de telefone'}<input value={authIdentifier} onChange={e=>setAuthIdentifier(e.target.value)} type={authMethod==='email'?'email':'tel'} placeholder={authMethod==='email'?'voce@email.com':'+55 11 99999-9999'} required/></label></>}
       {['login','register'].includes(authMode)&&<label>Senha<input value={authPassword} onChange={e=>setAuthPassword(e.target.value)} type="password" placeholder="Mínimo de 8 caracteres" autoComplete={authMode==='login'?'current-password':'new-password'} required/></label>}
       {['verify','recoververify'].includes(authMode)&&<label>Código de confirmação<input value={authOtp} onChange={e=>setAuthOtp(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="Digite o código recebido" required/></label>}
@@ -1667,6 +1814,9 @@ export default function App() {
       <button type="button" className="guest-entry" onClick={()=>{setAuthScreen('');sessionStorage.setItem('murcheifit-guest','1');}}>Continuar como visitante por enquanto</button>
     </form></div>}
     {showWeight&&<div className="modal-backdrop" onClick={()=>setShowWeight(false)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setShowWeight(false)}><X size={19}/></button><span className="eyebrow"><Scale size={14}/> REGISTRO PESSOAL</span><h2>Um novo passo na sua jornada.</h2><p>O peso é só um dado entre tantos. Registre se fizer sentido para você.</p><form onSubmit={addWeight}><label htmlFor="weight">Seu peso de hoje (kg)</label><input id="weight" inputMode="decimal" placeholder="Ex.: 72,5" value={weight} onChange={e=>setWeight(e.target.value)} autoFocus/><button className="submit-btn" type="submit">Salvar registro <ArrowRight size={16}/></button></form><small className="privacy-note">Seus registros ficam salvos neste dispositivo, neste navegador.</small></div></div>}
+    {moreMenuOpen&&<div className="more-sheet-backdrop" onClick={()=>setMoreMenuOpen(false)}><div className="more-sheet" onClick={e=>e.stopPropagation()}><span className="more-sheet-handle"/><strong>Mais opções</strong><div className="more-sheet-grid">{nav.filter(item=>!mobilePrimaryTabs.includes(item.label)).map(({label,icon:Icon})=><button key={label} className={activeTab===label?'selected':''} onClick={()=>{setActiveTab(label);setMoreMenuOpen(false);}}><span><Icon size={22}/></span>{label}</button>)}</div></div></div>}
+    {habitModal&&<div className="modal-backdrop" onClick={()=>setHabitModal(null)}><div className="modal habit-modal" onClick={e=>e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="habit-modal-title"><button className="modal-close" onClick={()=>setHabitModal(null)} aria-label="Fechar"><X size={19}/></button><span className="eyebrow"><Target size={14}/> {habitModal.id?'EDITAR HÁBITO':'NOVO HÁBITO'}</span><h2 id="habit-modal-title">{habitModal.id?'Ajuste seu hábito.':'Qual hábito você quer criar?'}</h2><form onSubmit={saveHabitModal}><label htmlFor="habit-title">Nome do hábito</label><input id="habit-title" autoFocus maxLength={42} placeholder="Ex.: Dormir 8 horas" value={habitModal.title} onChange={e=>setHabitModal(old=>({...old,title:e.target.value}))}/><label htmlFor="habit-detail">Descrição (opcional)</label><input id="habit-detail" maxLength={60} placeholder="Ex.: Desligar as telas às 22h" value={habitModal.detail} onChange={e=>setHabitModal(old=>({...old,detail:e.target.value}))}/><label htmlFor="habit-tag">Etiqueta (opcional)</label><input id="habit-tag" maxLength={14} placeholder="Ex.: Noite" value={habitModal.tag} onChange={e=>setHabitModal(old=>({...old,tag:e.target.value}))}/><div className="habit-suggestions">{['Dormir 8 horas','Comer uma fruta','Alongar 5 minutos','Sem refrigerante','Ler 10 páginas'].map(title=><button type="button" key={title} onClick={()=>setHabitModal(old=>({...old,title}))}>{title}</button>)}</div><button type="submit" className="submit-btn">{habitModal.id?'Salvar alterações':'Adicionar hábito'} <Check size={16}/></button></form></div></div>}
+    <Celebration trigger={celebration.n} message={celebration.message}/>
     {toast&&<div className="toast"><Check size={17}/>{toast}</div>}
   </div>;
 }
