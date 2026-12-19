@@ -15,18 +15,42 @@ npm run dev
 npm run build
 ```
 
+## Testes
+
+```bash
+npm test
+```
+
 ## Funcionalidades atuais
 
-- Painel inicial com resumo diário e movimento real da semana.
-- Hábitos, passos, atividades com estimativa de calorias e hidratação.
-- Treinos por categoria e nível, agenda semanal, histórico e guias ilustrados.
-- Sugestões de refeições, diário de calorias e planejamento semanal.
+- Painel inicial com resumo diário, sequência real de dias e movimento da semana.
+- Hábitos que recomeçam a cada dia, sequência atual e recorde, histórico de 7 dias, hábitos personalizados (criar, editar, remover).
+- Passos, atividades com estimativa de calorias e hidratação com meta pelo peso.
+- Treinos por categoria e nível, guias ilustrados, cronômetro de descanso, agenda semanal e histórico.
+- **Programas exclusivos com selo de cada plano:** Básico (Primeiros 30 dias, Queima leve), Pro (Hipertrofia ABCD, Definição metabólica) e Ultra (Periodização 5 dias, Atleta híbrido). Liberados apenas com assinatura confirmada pelo servidor.
+- Alimentação: receitas com macros, diário, planejamento semanal e meta estimada de calorias e macros (Mifflin-St Jeor).
 - Progresso semanal e histórico de peso.
-- Login com Supabase, sincronização dos dados por conta e exclusão de conta.
-- Planos Gratuito, Básico, Pro e Ultra (pagos bloqueados até a ativação dos pagamentos).
+- Login com Supabase, sincronização por conta (vale a versão mais recente entre aparelho e nuvem), exclusão de conta e consentimento LGPD no cadastro.
+- Planos Gratuito, Básico, Pro e Ultra com selos; contratação liberada após a integração dos pagamentos (`PAYMENTS_ACTIVE` em `src/lib/entitlements.js`).
+- Visual com botões 3D, animações, confetes e 3 temas; respeita "reduzir movimento" do sistema.
+- App instalável (PWA) com funcionamento offline e página pública de privacidade (`public/privacidade.html`).
 
 > No modo visitante os dados ficam apenas no navegador. Com login, são sincronizados com a conta no Supabase e removidos do aparelho ao sair.
 
+## Estrutura
+
+- `src/App.jsx` — telas e estado do aplicativo.
+- `src/lib/` — regras puras e testadas: datas, hábitos, nutrição, descanso, planos (entitlements) e sincronização.
+- `src/data/exclusivePrograms.js` — programas exclusivos por plano.
+- `src/components/` — selo do plano, cronômetro de descanso, confetes e contador animado.
+- `src/modern.css` — camada visual (botões 3D, animações, selos).
+- `public/` — manifesto, ícones, service worker e política de privacidade.
+
+## Antes de publicar
+
+1. Preencha os campos `[preencher]` (controlador, CPF/CNPJ e e-mail) em `public/privacidade.html` e faça revisão jurídica.
+2. Execute os SQLs e publique a função `delete-account` (veja abaixo).
+3. Para gerar o pacote Android (Capacitor/TWA), compile com `VITE_BASE=./ npm run build`.
 
 ## Configuração da autenticação (Supabase)
 

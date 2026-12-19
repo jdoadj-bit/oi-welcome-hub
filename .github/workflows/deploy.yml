@@ -27,6 +27,8 @@ jobs:
           cache: npm
       - name: Instalar dependências
         run: npm ci
+      - name: Rodar testes
+        run: npm test
       - name: Compilar aplicativo
         run: npm run build
         env:
