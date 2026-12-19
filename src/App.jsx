@@ -13,6 +13,8 @@ import CountUp from './components/CountUp.jsx';
 import { Users, Gem, Star, Menu, Pencil, Lock, Palette, Activity, Apple, Bike, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
 // A Comunidade é carregada só quando a aba é aberta (deixa o app inicial mais leve).
 const Community = lazy(() => import('./components/Community.jsx'));
+const PlanPerks = lazy(() => import('./components/PlanPerks.jsx'));
+import { themeAllowed } from './lib/planPerks.js';
 
 const initialHabits = [
   { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: false, tag: '8 copos' },
@@ -82,15 +84,15 @@ const mealSuggestions = [
 const planProgramNames = plan => exclusiveWorkoutPrograms.filter(program=>planIncludes(plan,program.plan)).map(program=>program.name);
 const subscriptionPlans = [
   {id:'free',name:'Gratuito',monthlyPrice:'R$ 0',semiannualPrice:'R$ 0',annualPrice:'R$ 0',tag:'Para começar',description:'O essencial para criar constância sem pagar.',features:['Hábitos diários e acompanhamento básico','Biblioteca de treinos por nível','Sugestões de refeições e diário de calorias','Registro de peso no dispositivo','Acesso às funções essenciais'],highlight:false},
-  {id:'basic',name:'Básico',monthlyPrice:'R$ 19,90',semiannualPrice:'R$ 109,90',semiannualEquivalent:'R$ 18,32/mês',annualPrice:'R$ 199,90',annualEquivalent:'R$ 16,66/mês',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Agenda semanal de treinos','Histórico de treinos concluídos','Resumo semanal de hábitos e atividades','Mais opções de organização da rotina'],highlight:true},
-  {id:'pro',name:'Pro',monthlyPrice:'R$ 39,90',semiannualPrice:'R$ 219,90',semiannualEquivalent:'R$ 36,65/mês',annualPrice:'R$ 399,90',annualEquivalent:'R$ 33,33/mês',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Planejador semanal de refeições','Metas personalizadas e acompanhamento de macros','Biblioteca ampliada de receitas e substituições','Relatórios detalhados de evolução','Histórico e comparativos avançados'],highlight:false},
-  {id:'ultra',name:'Ultra',monthlyPrice:'R$ 59,90',semiannualPrice:'R$ 329,90',semiannualEquivalent:'R$ 54,98/mês',annualPrice:'R$ 599,90',annualEquivalent:'R$ 49,99/mês',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Programas estruturados por objetivos e fases','Painel avançado de evolução e tendências','Desafios exclusivos e calendário de consistência','Relatórios completos para compartilhar com profissionais','Novas ferramentas premium conforme forem lançadas'],highlight:false},
+  {id:'basic',name:'Básico',monthlyPrice:'R$ 19,90',semiannualPrice:'R$ 109,90',semiannualEquivalent:'R$ 18,32/mês',annualPrice:'R$ 199,90',annualEquivalent:'R$ 16,66/mês',tag:'Mais econômico',description:'Mais organização para manter sua rotina em movimento.',features:['Tudo do Gratuito','Calendário de consistência (35 dias)','Medidas corporais com evolução','Diário de cargas com sugestão da próxima série','2 programas de treino exclusivos','Agenda semanal e histórico de treinos'],highlight:true},
+  {id:'pro',name:'Pro',monthlyPrice:'R$ 39,90',semiannualPrice:'R$ 219,90',semiannualEquivalent:'R$ 36,65/mês',annualPrice:'R$ 399,90',annualEquivalent:'R$ 33,33/mês',tag:'Mais completo',description:'Mais personalização e ferramentas para acompanhar sua evolução.',features:['Tudo do Básico','Relatório semanal comparativo','Lista de compras automática','Tema exclusivo Neon','2 programas exclusivos de hipertrofia e definição','Planejador de refeições e metas de macros'],highlight:false},
+  {id:'ultra',name:'Ultra',monthlyPrice:'R$ 59,90',semiannualPrice:'R$ 329,90',semiannualEquivalent:'R$ 54,98/mês',annualPrice:'R$ 599,90',annualEquivalent:'R$ 49,99/mês',tag:'Experiência avançada',description:'Ferramentas avançadas para acompanhar cada detalhe.',features:['Tudo do Pro','Plano do dia inteligente','Desafios de 30 dias com medalhas','Relatório de 30 dias para nutricionista/personal','Tema exclusivo Ouro','2 programas avançados (periodização e atleta híbrido)'],highlight:false},
 ];
 
 // Chaves do navegador que guardam dados pessoais. São apagadas ao sair da
 // conta, ao excluir a conta ou quando o visitante limpa os dados do aparelho.
 // Preferências (tema, "manter conectado", contas recentes) são mantidas.
-const personalDataKeys = ['murcheifit-habits','murcheifit-weight-entries','murcheifit-workout-schedule','murcheifit-workout-history','murcheifit-nutrition-profile','murcheifit-meal-plan','murcheifit-food-log','murcheifit-water-log','murcheifit-step-goal','murcheifit-step-entries','murcheifit-activity-log','murcheifit-activity-weight','murcheifit-data-owner','murcheifit-account','murcheifit-habit-log','murcheifit-local-updated-at'];
+const personalDataKeys = ['murcheifit-habits','murcheifit-weight-entries','murcheifit-workout-schedule','murcheifit-workout-history','murcheifit-nutrition-profile','murcheifit-meal-plan','murcheifit-food-log','murcheifit-water-log','murcheifit-step-goal','murcheifit-step-entries','murcheifit-activity-log','murcheifit-activity-weight','murcheifit-data-owner','murcheifit-account','murcheifit-habit-log','murcheifit-local-updated-at','murcheifit-body-measurements','murcheifit-load-log','murcheifit-challenges'];
 const guestProfile = {name:'Visitante',email:'',phone:'',plan:'Gratuito'};
 
 const workoutProgramPools = {
@@ -1060,7 +1062,7 @@ export default function App() {
   const [deleteConfirmText,setDeleteConfirmText] = useState('');
   const [accountActionBusy,setAccountActionBusy] = useState(false);
   const [settingsSection,setSettingsSection] = useState('principal');
-  const [appTheme,setAppTheme] = useState(() => { const saved=localStorage.getItem('murcheifit-theme'); return ['night','day','aurora'].includes(saved)?saved:'night'; });
+  const [appTheme,setAppTheme] = useState(() => { const saved=localStorage.getItem('murcheifit-theme'); return ['night','day','aurora','neon','gold'].includes(saved)?saved:'night'; });
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     supabase.auth.getSession().then(({data}) => {
@@ -1152,7 +1154,10 @@ export default function App() {
   };
   const [legalSection,setLegalSection] = useState('');
   const [billingCycle,setBillingCycle] = useState('Mensal');
-  useEffect(() => { document.documentElement.dataset.theme = appTheme; localStorage.setItem('murcheifit-theme',appTheme); }, [appTheme]);
+  // Temas exclusivos (Neon/Ouro) só aparecem com o plano confirmado pelo servidor;
+  // a escolha salva é mantida e volta a valer quando o plano é carregado.
+  const effectiveTheme = themeAllowed(appTheme, accountProfile.plan, Boolean(authUser)) ? appTheme : 'night';
+  useEffect(() => { document.documentElement.dataset.theme = effectiveTheme; localStorage.setItem('murcheifit-theme',appTheme); }, [effectiveTheme, appTheme]);
   const [workoutType,setWorkoutType] = useState('full');
   const [workoutLevel,setWorkoutLevel] = useState('Iniciante');
   const [workoutOptionId,setWorkoutOptionId] = useState('full-a');
@@ -1247,6 +1252,13 @@ export default function App() {
   const todayActivityCalories = caloriesByType.reduce((sum,x)=>sum+x.calories,0);
   useEffect(()=>localStorage.setItem('murcheifit-step-entries',JSON.stringify(stepEntries)),[stepEntries]);
   useEffect(()=>localStorage.setItem('murcheifit-activity-log',JSON.stringify(activityLog)),[activityLog]);
+  const loadList = key => { try { const saved=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } };
+  const [bodyMeasurements,setBodyMeasurements] = useState(() => loadList('murcheifit-body-measurements'));
+  const [loadLog,setLoadLog] = useState(() => loadList('murcheifit-load-log'));
+  const [challenges,setChallenges] = useState(() => loadList('murcheifit-challenges'));
+  useEffect(()=>localStorage.setItem('murcheifit-body-measurements',JSON.stringify(bodyMeasurements)),[bodyMeasurements]);
+  useEffect(()=>localStorage.setItem('murcheifit-load-log',JSON.stringify(loadLog)),[loadLog]);
+  useEffect(()=>localStorage.setItem('murcheifit-challenges',JSON.stringify(challenges)),[challenges]);
   useEffect(()=>localStorage.setItem('murcheifit-step-goal',String(stepGoal)),[stepGoal]);
   const addSteps = e => { e.preventDefault(); const n=Math.floor(Number(stepInput)); if(!Number.isFinite(n)||n<1||n>100000){notify('Informe uma quantidade válida de passos.');return;} setStepEntries(old=>[...old,{id:Date.now(),date:todayKey(),steps:n}]); setStepInput(''); notify(n.toLocaleString('pt-BR')+' passos registrados!'); };
   const addActivity = e => { e.preventDefault(); const minutes=Number(activityMinutes); const distance=activityDistance===''?0:Number(activityDistance.replace(',','.')); const kg=Number(String(activityWeight).replace(',','.')); if(!Number.isFinite(minutes)||minutes<1||minutes>1440||!Number.isFinite(distance)||distance<0||distance>500||!Number.isFinite(kg)||kg<25||kg>300){notify('Informe um peso válido (25 a 300 kg), duração e distância.');return;} const calories=estimateCalories(activityType,minutes,kg); localStorage.setItem('murcheifit-activity-weight',String(kg)); setActivityLog(old=>[{id:Date.now(),type:activityType,minutes,distance,calories,weightKg:kg,date:todayKey(),note:activityNote.trim().slice(0,80)},...old]); setActivityDistance(''); setActivityNote(''); notify('Atividade registrada: cerca de '+calories+' kcal estimadas.'); };
@@ -1311,12 +1323,18 @@ export default function App() {
   const completeProgramSession = (program, session) => { setWorkoutHistory(old=>[{id:Date.now(),date:todayKey(),name:program.name+' — '+session.name,category:'Programa '+program.plan,level:program.level,exercises:session.exercises.map(item=>item.name)},...old]); celebrate('Sessão '+session.name+' concluída! 🔥'); };
   const mobilePrimaryTabs = ['Início','Hábitos','Treinos','Comunidade'];
   // Lembretes reais do dia (sino do topo), calculados a partir dos registros.
+  // Esc fecha janelas, menus e a foto ampliada (acessibilidade e teclado).
+  useEffect(()=>{
+    const onKey = e => { if(e.key!=='Escape') return; setSelectedMedia(null); setShowWeight(false); setHabitModal(null); setMoreMenuOpen(false); setNotifOpen(false); };
+    window.addEventListener('keydown',onKey); return ()=>window.removeEventListener('keydown',onKey);
+  },[]);
   const reminders = [
     habits.length && completed<habits.length ? {id:'habits',text:'Faltam '+(habits.length-completed)+' hábito(s) para fechar o dia',tab:'Hábitos'} : null,
     todayWater<waterGoal ? {id:'water',text:'Água: '+todayWater.toLocaleString('pt-BR')+' de '+waterGoal.toLocaleString('pt-BR')+' ml',tab:'Alimentação'} : null,
     todaySteps<stepGoal ? {id:'steps',text:'Passos: '+todaySteps.toLocaleString('pt-BR')+' de '+stepGoal.toLocaleString('pt-BR'),tab:'Atividades'} : null,
     !workoutHistory.some(x=>x.date===todayKey()) ? {id:'workout',text:'Nenhum treino registrado hoje',tab:'Treinos'} : null,
   ].filter(Boolean);
+  const perkExercises = useMemo(()=>[...new Set([...exclusiveWorkoutPrograms.flatMap(p=>p.sessions.flatMap(s=>s.exercises.map(e=>e.name))),...Object.keys(exerciseImageIds)])].sort((a,b)=>a.localeCompare(b,'pt-BR')),[]);
   const todayCommunityStats = {
     habits: habits.length && completed ? completed+'/'+habits.length : '',
     streak: habitStreak,
@@ -1327,7 +1345,7 @@ export default function App() {
     minutes: activityLog.filter(x=>x.date===todayKey()).reduce((sum,x)=>sum+(Number(x.minutes)||0),0),
     weight: latestWeight || undefined,
   };
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Comunidade',icon:Users},{label:'Planos',icon:Sparkles},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Comunidade',icon:Users},{label:'Planos',icon:Sparkles},{label:'Exclusivos',icon:Crown},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
   // Marca quando os dados locais mudaram, para decidir no login qual versão
   // (aparelho ou nuvem) é a mais recente. Mudanças vindas da nuvem não marcam.
   const skipLocalStampRef = useRef(true);
@@ -1344,7 +1362,10 @@ export default function App() {
     stepGoal,
     stepEntries,
     activityLog,
-  }), [habits,habitLog,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,mealPlan,waterLog,stepGoal,stepEntries,activityLog]);
+    bodyMeasurements,
+    loadLog,
+    challenges,
+  }), [habits,habitLog,entries,workoutHistory,workoutSchedule,nutritionProfile,foodLog,mealPlan,waterLog,stepGoal,stepEntries,activityLog,bodyMeasurements,loadLog,challenges]);
 
   // Só marca quando o conteúdo realmente muda (ajustes automáticos que geram
   // os mesmos dados, como a normalização dos hábitos ao abrir, não contam).
@@ -1361,11 +1382,13 @@ export default function App() {
     habits: initialHabits.map(({id,title,detail,tag})=>({id,title,detail,done:false,doneDate:null,tag,custom:false})), habitLog:{},
     weightEntries: [], workoutHistory: [], workoutSchedule: [], nutritionProfile: {},
     foodLog: [], mealPlan: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
+    bodyMeasurements: [], loadLog: [], challenges: [],
   });
   const resetPersonalState = () => {
     setHabits(initialHabits); setHabitLog({}); setEntries([]); setWorkoutHistory([]); setWorkoutSchedule([]);
     setNutritionProfile({}); setProfileDraft({}); setFoodLog([]); setMealPlan([]); setWaterLog([]);
     setStepGoal(7000); setStepEntries([]); setActivityLog([]);
+    setBodyMeasurements([]); setLoadLog([]); setChallenges([]);
   };
   const applyCloudData = saved => {
     skipLocalStampRef.current = true;
@@ -1382,6 +1405,9 @@ export default function App() {
     if (Number.isFinite(saved.stepGoal)) setStepGoal(saved.stepGoal);
     if (Array.isArray(saved.stepEntries)) setStepEntries(saved.stepEntries);
     if (Array.isArray(saved.activityLog)) setActivityLog(saved.activityLog);
+    setBodyMeasurements(Array.isArray(saved.bodyMeasurements) ? saved.bodyMeasurements : []);
+    setLoadLog(Array.isArray(saved.loadLog) ? saved.loadLog : []);
+    setChallenges(Array.isArray(saved.challenges) ? saved.challenges : []);
   };
 
   // Ao entrar, recupera os dados da conta. Regras:
@@ -1521,7 +1547,12 @@ export default function App() {
     <main className="main-content">
       <header className="topbar"><div className="breadcrumb">Meu espaço <span>/</span> <b>{activeTab}</b></div><div className="top-actions"><span className="today"><CalendarDays size={16}/> {new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long'})}</span><div className="notif-wrap"><button className="icon-btn" aria-label={'Lembretes do dia'+(reminders.length?' ('+reminders.length+')':'')} aria-expanded={notifOpen} onClick={()=>setNotifOpen(o=>!o)}><Bell size={19}/>{reminders.length>0&&<i/>}</button>{notifOpen&&<div className="notif-panel" role="dialog" aria-label="Lembretes do dia"><strong>Lembretes de hoje</strong>{reminders.length?reminders.map(r=><button key={r.id} onClick={()=>{setActiveTab(r.tab);setNotifOpen(false);}}>{r.text}<ArrowRight size={13}/></button>):<p>🎉 Tudo em dia! Que tal postar seu resultado na comunidade?</p>}<button className="notif-community" onClick={()=>{setActiveTab('Comunidade');setNotifOpen(false);}}><Users size={14}/> Ver a comunidade</button></div>}</div><button className="avatar small top-avatar" onClick={()=>setActiveTab('Configurações')} aria-label="Abrir configurações da conta">{(accountProfile.name||'M').charAt(0).toUpperCase()}</button></div></header>
       <div className="tab-view" key={activeTab}>
-      {activeTab==='Comunidade' ? <section className="subpage community-page"><Suspense fallback={<div className="card cm-skeleton" aria-busy="true"><span/><span/><span/></div>}><Community authUser={authUser} configured={isSupabaseConfigured} plan={accountProfile.plan} accountName={accountProfile.name} todayStats={todayCommunityStats} notify={notify} onLogin={()=>{setAuthScreen('login');setAuthMode('login');}}/></Suspense></section> : activeTab==='Configurações' ? <section className="subpage settings-page">
+      {activeTab==='Exclusivos' ? <section className="subpage perks-page-wrap"><Suspense fallback={<div className="card cm-skeleton" aria-busy="true"><span/><span/><span/></div>}><PlanPerks plan={accountProfile.plan} loggedIn={Boolean(authUser)} today={todayKey()} accountName={accountProfile.name}
+        data={{habitLog,workoutHistory,activityLog,waterLog,foodLog,stepEntries,weightEntries:entries,nutritionProfile,bodyMeasurements}} waterGoal={waterGoal} targets={nutritionTargets}
+        onPlans={()=>setActiveTab('Planos')} onGoMeals={()=>setActiveTab('Alimentação')} notify={notify} celebrate={celebrate} theme={appTheme} setTheme={setAppTheme}
+        measurements={bodyMeasurements} setMeasurements={setBodyMeasurements} loadLog={loadLog} setLoadLog={setLoadLog} challenges={challenges} setChallenges={setChallenges}
+        exercises={perkExercises} mealPlan={mealPlan} recipes={mealSuggestions}
+        coachInput={{today:todayKey(),workoutHistory,activityLog,targets:nutritionTargets,eatenToday:caloriesToday,waterToday:todayWater,waterGoal,stepsToday:todaySteps,stepGoal,habitsPending:habits.length-completed}}/></Suspense></section> : activeTab==='Comunidade' ? <section className="subpage community-page"><Suspense fallback={<div className="card cm-skeleton" aria-busy="true"><span/><span/><span/></div>}><Community authUser={authUser} configured={isSupabaseConfigured} plan={accountProfile.plan} accountName={accountProfile.name} todayStats={todayCommunityStats} notify={notify} onLogin={()=>{setAuthScreen('login');setAuthMode('login');}}/></Suspense></section> : activeTab==='Configurações' ? <section className="subpage settings-page">
         <div className="eyebrow"><Settings size={15}/> CENTRAL DO APLICATIVO</div><h1>Configurações <span>do MurcheiFit.</span></h1>
         <p className="sub-intro">Gerencie sua conta, personalize o aplicativo e consulte informações importantes.</p>
         <div className="settings-grid">
@@ -1531,7 +1562,7 @@ export default function App() {
           <button className="settings-tile" onClick={()=>setSettingsSection('sobre')}><span><Info/></span><strong>Sobre o aplicativo</strong><small>Criação, versão e direitos</small><ArrowRight/></button>
           <button className="settings-tile" onClick={()=>setSettingsSection('privacidade')}><span><ShieldCheck/></span><strong>Privacidade e segurança</strong><small>Dados, proteção e políticas</small><ArrowRight/></button>
         </div>
-        {settingsSection==='temas' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERSONALIZAÇÃO</span><h3>Temas do aplicativo</h3></div><Palette/></div><p>Escolha a aparência que combina com você. A alteração é aplicada imediatamente e fica salva neste dispositivo.</p><div className="theme-options"><button type="button" className={'theme-option '+(appTheme==='day'?'chosen':'')} onClick={()=>setAppTheme('day')}><span className="theme-swatch day-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema claro</strong><small>Visual claro, suave e confortável durante o dia.</small></span>{appTheme==='day'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='night'?'chosen':'')} onClick={()=>setAppTheme('night')}><span className="theme-swatch night-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema noturno</strong><small>Fundo escuro com detalhes roxos e laranja.</small></span>{appTheme==='night'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='aurora'?'chosen':'')} onClick={()=>setAppTheme('aurora')}><span className="theme-swatch aurora-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema aurora</strong><small>Tons verde-água e azul para uma experiência diferente.</small></span>{appTheme==='aurora'&&<Check className="theme-check" size={20}/>}</button></div><div className="theme-tip"><Sparkles size={18}/><p><strong>Personalize quando quiser.</strong> Você pode voltar a esta aba e trocar de tema a qualquer momento.</p></div></div>  : settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Sincronização da sua conta.</strong><br/>{authUser ? cloudSyncStatus : "Entre na sua conta para sincronizar seus registros com segurança."} Os dados pessoais são separados por usuário e protegidos pelas políticas de acesso do banco.</p></div> :
+        {settingsSection==='temas' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERSONALIZAÇÃO</span><h3>Temas do aplicativo</h3></div><Palette/></div><p>Escolha a aparência que combina com você. A alteração é aplicada imediatamente e fica salva neste dispositivo.</p><div className="theme-options"><button type="button" className={'theme-option '+(appTheme==='day'?'chosen':'')} onClick={()=>setAppTheme('day')}><span className="theme-swatch day-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema claro</strong><small>Visual claro, suave e confortável durante o dia.</small></span>{appTheme==='day'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='night'?'chosen':'')} onClick={()=>setAppTheme('night')}><span className="theme-swatch night-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema noturno</strong><small>Fundo escuro com detalhes roxos e laranja.</small></span>{appTheme==='night'&&<Check className="theme-check" size={20}/>}</button><button type="button" className={'theme-option '+(appTheme==='aurora'?'chosen':'')} onClick={()=>setAppTheme('aurora')}><span className="theme-swatch aurora-swatch"><i/><i/><i/></span><span className="theme-option-copy"><strong>Tema aurora</strong><small>Tons verde-água e azul para uma experiência diferente.</small></span>{appTheme==='aurora'&&<Check className="theme-check" size={20}/>}</button>{[['neon','Tema Neon','Rosa e ciano vibrantes.','Pro'],['gold','Tema Ouro','Preto e dourado premium.','Ultra']].map(([id,name,desc,need])=>{const ok=themeAllowed(id,accountProfile.plan,Boolean(authUser));return <button key={id} type="button" className={'theme-option '+(appTheme===id?'chosen':'')+(ok?'':' theme-locked')} onClick={()=>{if(ok)setAppTheme(id);else{notify(name+' é exclusivo do plano '+need+'.');setActiveTab('Exclusivos');}}}><span className={'theme-swatch '+id+'-swatch'}><i/><i/><i/></span><span className="theme-option-copy"><strong>{name} <PlanBadge plan={need} size="sm" showLabel={false}/></strong><small>{ok?desc:'Exclusivo do plano '+need+'.'}</small></span>{appTheme===id&&ok?<Check className="theme-check" size={20}/>:!ok&&<Lock className="theme-check" size={18}/>}</button>;})}</div><div className="theme-tip"><Sparkles size={18}/><p><strong>Personalize quando quiser.</strong> Você pode voltar a esta aba e trocar de tema a qualquer momento.</p></div></div>  : settingsSection==='principal' ? <div className="settings-note"><ShieldCheck size={18}/><p><strong>Sincronização da sua conta.</strong><br/>{authUser ? cloudSyncStatus : "Entre na sua conta para sincronizar seus registros com segurança."} Os dados pessoais são separados por usuário e protegidos pelas políticas de acesso do banco.</p></div> :
         settingsSection==='conta' ? <div className="panel settings-detail"><div className="panel-heading"><div><span className="eyebrow">PERFIL</span><h3>Conta utilizada</h3></div><UserRound/></div><div className="account-summary"><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || 'Visitante'}</strong><small>{accountProfile.email || accountProfile.phone || 'Nenhum contato vinculado'}</small><PlanBadge plan={accountProfile.plan || 'Gratuito'} size="sm"/></div></div>
           {authUser ? <>
             <button className="settings-text-button" disabled={accountActionBusy} onClick={signOutAccount}>{accountActionBusy?'Aguarde...':'Sair da conta'}</button>

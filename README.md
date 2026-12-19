@@ -32,6 +32,10 @@ npm test
 - Progresso semanal e histórico de peso.
 - Login com Supabase, sincronização por conta (vale a versão mais recente entre aparelho e nuvem), exclusão de conta e consentimento LGPD no cadastro.
 - **Comunidade** (estilo rede social): perfil público com apelido, posts de resultado do dia com cartão automático (hábitos, sequência, passos, água, kcal, treinos; peso só se a pessoa marcar), fotos (reduzidas e sem EXIF no aparelho), curtidas com animação (inclusive dois toques na foto), comentários, compartilhamento como imagem (Web Share/download), filtro "Meus posts", denúncia, bloqueio e ocultação automática após 3 denúncias. Selo do plano ao lado do nome.
+- **Exclusivos de cada plano** (aba Exclusivos, liberados pelo plano confirmado no servidor):
+  - Básico: calendário de consistência (35 dias), medidas corporais com evolução, diário de cargas com recorde (1RM) e sugestão da próxima série.
+  - Pro: relatório semanal comparativo, lista de compras automática a partir do planejamento de refeições e tema Neon.
+  - Ultra: plano do dia inteligente, desafios de 30 dias conferidos automaticamente, relatório de 30 dias para profissionais e tema Ouro.
 - Ícones próprios para cada plano (broto, haltere, raio e coroa) em `src/components/PlanIcon.jsx`.
 - Sino com lembretes reais do dia (hábitos, água, passos, treino).
 - Planos Gratuito, Básico, Pro e Ultra com selos; contratação liberada após a integração dos pagamentos (`PAYMENTS_ACTIVE` em `src/lib/entitlements.js`).
@@ -45,6 +49,7 @@ npm test
 - `src/App.jsx` — telas e estado do aplicativo.
 - `src/lib/` — regras puras e testadas: datas, hábitos, nutrição, descanso, planos (entitlements) e sincronização.
 - `src/data/exclusivePrograms.js` — programas exclusivos por plano.
+- `src/components/PlanPerks.jsx` e `src/lib/planPerks.js` — funções exclusivas de cada plano.
 - `src/components/Community.jsx` e `src/lib/community.js` — aba Comunidade (carregada sob demanda).
 - `src/components/` — ícones e selo do plano, cronômetro de descanso, confetes e contador animado.
 - `src/modern.css` — camada visual (botões 3D, animações, selos).

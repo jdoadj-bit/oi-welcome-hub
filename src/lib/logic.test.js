@@ -120,3 +120,57 @@ describe('comunidade', () => {
   });
   it('tipo desconhecido cai em resultado', () => { expect(kindInfo('x').id).toBe('resultado'); });
 });
+
+import { canUsePerk, themeAllowed, weeklyReport, shoppingList, loadStats, estimate1RM, measurementsTrend, dailyCoach, CHALLENGES, challengeProgress, consistencyCalendar, professionalReport } from './planPerks.js';
+describe('exclusivos dos planos', () => {
+  it('libera por plano e exige login', () => {
+    expect(canUsePerk('Básico', 'measurements')).toBe(true);
+    expect(canUsePerk('Básico', 'weeklyReport')).toBe(false);
+    expect(canUsePerk('Ultra', 'weeklyReport')).toBe(true);
+    expect(canUsePerk('Ultra', 'dailyCoach', false)).toBe(false);
+    expect(themeAllowed('gold', 'Pro', true)).toBe(false);
+    expect(themeAllowed('neon', 'Pro', true)).toBe(true);
+    expect(themeAllowed('night', 'Gratuito', false)).toBe(true);
+  });
+  it('relatório semanal compara as duas semanas', () => {
+    const data = { workoutHistory: [{ date: '2026-12-18' }, { date: '2026-12-17' }, { date: '2026-12-10' }], activityLog: [], stepEntries: [], waterLog: [], foodLog: [], habitLog: {}, weightEntries: [{ date: '2026-12-08', value: 80 }, { date: '2026-12-18', value: 79 }] };
+    const r = weeklyReport(data, '2026-12-19');
+    const w = r.rows.find(x => x.key === 'workouts');
+    expect([w.now, w.before, w.delta, w.trend]).toEqual([2, 1, 1, 'good']);
+    expect(r.rows.find(x => x.key === 'weight').trend).toBe('good');
+  });
+  it('lista de compras soma ingredientes', () => {
+    const recipes = [{ id: 'a', ingredients: [['Aveia', 30], ['Banana', 80]] }, { id: 'b', ingredients: [['Banana', 100]] }];
+    expect(shoppingList([{ mealId: 'a' }, { mealId: 'a' }, { mealId: 'b' }, { mealId: 'x' }], recipes)).toEqual([{ name: 'Aveia', grams: 60 }, { name: 'Banana', grams: 260 }]);
+  });
+  it('cargas: recorde e progressão', () => {
+    expect(estimate1RM(100, 1)).toBe(100);
+    const s = loadStats([{ id: '1', date: '2026-12-01', exercise: 'Supino', kg: 40, reps: 8 }, { id: '2', date: '2026-12-08', exercise: 'Supino', kg: 40, reps: 12 }], 'Supino');
+    expect(s.next).toMatchObject({ kg: 42.5, reps: 8 });
+    expect(s.best1RM).toBe(56);
+    expect(loadStats([], 'Supino')).toBeNull();
+  });
+  it('medidas mostram a variação', () => {
+    const t = measurementsTrend([{ date: '2026-12-10', waist: 88 }, { date: '2026-11-01', waist: 92, hip: 100 }]);
+    expect(t.find(x => x.key === 'waist')).toMatchObject({ first: 92, latest: 88, delta: -4 });
+    expect(t.find(x => x.key === 'arm').latest).toBeNull();
+  });
+  it('plano do dia sugere descanso após 2 dias seguidos', () => {
+    const c = dailyCoach({ today: '2026-12-19', workoutHistory: [{ date: '2026-12-18' }, { date: '2026-12-17' }], waterToday: 2000, waterGoal: 2000, stepsToday: 0, stepGoal: 7000, habitsPending: 0 });
+    expect(c.workout.title).toMatch(/recuperação/);
+    expect(c.tasks.find(t => t.id === 'water').done).toBe(true);
+    expect(c.progress).toBe(40);
+  });
+  it('desafio conta os dias automaticamente', () => {
+    const ch = CHALLENGES.find(x => x.id === 'hydration');
+    const data = { waterLog: [{ date: '2026-12-17', ml: 2500 }, { date: '2026-12-18', ml: 500 }], waterGoal: 2000, stepEntries: [], workoutHistory: [], activityLog: [], habitLog: {}, habitCount: 4 };
+    const p = challengeProgress(ch, '2026-12-17', '2026-12-19', data);
+    expect([p.done, p.elapsed, p.days[1].state, p.days[2].state, p.days[3].state]).toEqual([1, 3, 'missed', 'today', 'future']);
+  });
+  it('calendário e relatório profissional', () => {
+    const cal = consistencyCalendar({ habitLog: { '2026-12-19': [1] }, workoutHistory: [], activityLog: [], waterLog: [] }, '2026-12-19');
+    expect(cal).toHaveLength(35); expect(cal[34]).toEqual({ date: '2026-12-19', score: 1 });
+    const txt = professionalReport({ name: 'Ana', today: '2026-12-19', data: { weightEntries: [{ date: '2026-12-01', value: 80 }, { date: '2026-12-15', value: 78.5 }] } });
+    expect(txt).toMatch('80 kg → 78,5 kg (-1,5 kg em 2 registros)');
+  });
+});
