@@ -445,3 +445,4 @@
 .premium-locked-content span{max-width:290px;font-size:10px;line-height:1.6;color:#a99bb3}
 .plan-cta:disabled{cursor:not-allowed;opacity:.58;filter:saturate(.45);border:1px solid #55465f;background:#28222e;color:#a99bb3}
 .plan-featured .plan-cta:disabled{border:1px solid #55465f;background:#28222e;color:#a99bb3}
+.bar span{position:absolute;top:3px;left:0;right:0;text-align:center;color:#fff;font-size:10px;line-height:1}

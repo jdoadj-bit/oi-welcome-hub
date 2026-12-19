@@ -8,7 +8,6 @@ const initialHabits = [
   { id: 3, title: 'Comer com atenção', detail: 'Respeite sua fome e saciedade', icon: Apple, done: false, tag: 'Hoje' },
   { id: 4, title: 'Ter um momento seu', detail: 'Pausa também é progresso', icon: Heart, done: true, tag: '10 min' },
 ];
-const week = [{d:'SEG',v:35},{d:'TER',v:62},{d:'QUA',v:48},{d:'QUI',v:82},{d:'SEX',v:56},{d:'SÁB',v:94},{d:'DOM',v:22}];
 
 const workoutTypes = [
   { id: 'full', label: 'Corpo inteiro', description: 'Treino equilibrado para o corpo todo.' },
@@ -54,18 +53,18 @@ const workoutOptions = {
 
 const mealCategories = ['Todas', 'Café da manhã', 'Almoço', 'Lanche', 'Jantar'];
 const mealSuggestions = [
-  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Aveia em flocos',30],['Banana',80],['Iogurte natural',170]],calories:290,detail:'Fibras e proteína para começar o dia.',image:'https://www.arise-app.com/images/dishes/es/yogur-con-platano-y-avena-wdk5qd.webp'},
-  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Pão integral',50],['Tomate',50]],calories:310,detail:'Proteínas e carboidratos para energia.',image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=85'},
-  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Goma de tapioca',60],['Queijo branco',50],['Fruta à escolha',100]],calories:270,detail:'Opção simples; acrescente fruta se desejar.',image:'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=900&auto=format&fit=crop&q=85'},
-  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'Porção de referência',ingredients:[['Peito de frango grelhado',120],['Arroz cozido',100],['Feijão cozido',100],['Salada variada',80]],calories:520,detail:'Refeição completa com proteína e fibras.',image:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&auto=format&fit=crop&q=85'},
-  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'Porção de referência',ingredients:[['Peixe assado',130],['Batata cozida',150],['Legumes cozidos',120],['Azeite',5]],calories:460,detail:'Proteína, vegetais e fonte de energia.',image:'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=900&auto=format&fit=crop&q=85'},
-  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'Porção de referência',ingredients:[['Lentilha cozida',130],['Arroz integral cozido',100],['Salada variada',120],['Azeite',5]],calories:430,detail:'Alternativa vegetal rica em fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
-  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'Porção de referência',ingredients:[['Iogurte natural',170],['Maçã ou pera',130],['Chia',5]],calories:180,detail:'Lanche prático com fibras e proteína.',image:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900&auto=format&fit=crop&q=85'},
-  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'Porção de referência',ingredients:[['Banana',100],['Pasta de amendoim',15]],calories:210,detail:'Combinação energética e saciante.',image:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=900&auto=format&fit=crop&q=85'},
-  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'Porção de referência',ingredients:[['Pão integral',50],['Atum em água escorrido',80],['Ricota',25],['Alface e tomate',40]],calories:260,detail:'Proteína e fibras em uma opção rápida.',image:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=900&auto=format&fit=crop&q=85'},
-  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Legumes picados',120],['Salada verde',80]],calories:300,detail:'Refeição leve, com proteína e vegetais.',image:'https://www.arise-app.com/images/dishes/pt/omelete-com-legumes-e-salada-14zmp3.webp'},
-  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'Porção de referência',ingredients:[['Frango cozido desfiado',100],['Abóbora',120],['Cenoura',60],['Chuchu',80],['Caldo/água',200]],calories:320,detail:'Opção reconfortante e rica em vegetais.',image:'https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop&q=85'},
-  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'Porção de referência',ingredients:[['Grão-de-bico cozido',100],['Quinoa cozida',100],['Pepino e tomate',100],['Azeite',5]],calories:390,detail:'Proteínas vegetais e fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
+  {id:'oats',name:'Aveia com banana e iogurte natural',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Aveia em flocos',30],['Banana',80],['Iogurte natural',170]],calories:290,protein:14,carbs:46,fat:7,detail:'Fibras e proteína para começar o dia.',image:'https://www.arise-app.com/images/dishes/es/yogur-con-platano-y-avena-wdk5qd.webp'},
+  {id:'eggs',name:'Ovos mexidos com pão integral',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Pão integral',50],['Tomate',50]],calories:310,protein:19,carbs:31,fat:17,detail:'Proteínas e carboidratos para energia.',image:'https://images.unsplash.com/photo-1525351484163-7529414344d8?w=900&auto=format&fit=crop&q=85'},
+  {id:'tapioca',name:'Tapioca com queijo branco',category:'Café da manhã',portion:'Porção de referência',ingredients:[['Goma de tapioca',60],['Queijo branco',50],['Fruta à escolha',100]],calories:270,protein:12,carbs:43,fat:8,detail:'Opção simples; acrescente fruta se desejar.',image:'https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=900&auto=format&fit=crop&q=85'},
+  {id:'chicken-rice',name:'Frango grelhado, arroz e feijão',category:'Almoço',portion:'Porção de referência',ingredients:[['Peito de frango grelhado',120],['Arroz cozido',100],['Feijão cozido',100],['Salada variada',80]],calories:520,protein:39,carbs:58,fat:10,detail:'Refeição completa com proteína e fibras.',image:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=900&auto=format&fit=crop&q=85'},
+  {id:'fish',name:'Peixe assado, batata e legumes',category:'Almoço',portion:'Porção de referência',ingredients:[['Peixe assado',130],['Batata cozida',150],['Legumes cozidos',120],['Azeite',5]],calories:460,protein:34,carbs:48,fat:12,detail:'Proteína, vegetais e fonte de energia.',image:'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?w=900&auto=format&fit=crop&q=85'},
+  {id:'lentils',name:'Lentilha, arroz integral e salada',category:'Almoço',portion:'Porção de referência',ingredients:[['Lentilha cozida',130],['Arroz integral cozido',100],['Salada variada',120],['Azeite',5]],calories:430,protein:19,carbs:62,fat:11,detail:'Alternativa vegetal rica em fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
+  {id:'fruit-yogurt',name:'Iogurte natural com fruta',category:'Lanche',portion:'Porção de referência',ingredients:[['Iogurte natural',170],['Maçã ou pera',130],['Chia',5]],calories:180,protein:10,carbs:25,fat:5,detail:'Lanche prático com fibras e proteína.',image:'https://images.unsplash.com/photo-1488477181946-6428a0291777?w=900&auto=format&fit=crop&q=85'},
+  {id:'nuts',name:'Banana com pasta de amendoim',category:'Lanche',portion:'Porção de referência',ingredients:[['Banana',100],['Pasta de amendoim',15]],calories:210,protein:6,carbs:25,fat:11,detail:'Combinação energética e saciante.',image:'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=900&auto=format&fit=crop&q=85'},
+  {id:'sandwich',name:'Sanduíche integral de atum',category:'Lanche',portion:'Porção de referência',ingredients:[['Pão integral',50],['Atum em água escorrido',80],['Ricota',25],['Alface e tomate',40]],calories:260,protein:24,carbs:30,fat:7,detail:'Proteína e fibras em uma opção rápida.',image:'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=900&auto=format&fit=crop&q=85'},
+  {id:'omelet',name:'Omelete com legumes e salada',category:'Jantar',portion:'Porção de referência',ingredients:[['Ovos (2 unidades, sem casca)',100],['Legumes picados',120],['Salada verde',80]],calories:300,protein:21,carbs:12,fat:18,detail:'Refeição leve, com proteína e vegetais.',image:'https://www.arise-app.com/images/dishes/pt/omelete-com-legumes-e-salada-14zmp3.webp'},
+  {id:'soup',name:'Sopa de legumes com frango',category:'Jantar',portion:'Porção de referência',ingredients:[['Frango cozido desfiado',100],['Abóbora',120],['Cenoura',60],['Chuchu',80],['Caldo/água',200]],calories:320,protein:29,carbs:32,fat:8,detail:'Opção reconfortante e rica em vegetais.',image:'https://images.unsplash.com/photo-1547592180-85f173990554?w=900&auto=format&fit=crop&q=85'},
+  {id:'chickpea',name:'Bowl de grão-de-bico e quinoa',category:'Jantar',portion:'Porção de referência',ingredients:[['Grão-de-bico cozido',100],['Quinoa cozida',100],['Pepino e tomate',100],['Azeite',5]],calories:390,protein:16,carbs:48,fat:10,detail:'Proteínas vegetais e fibras.',image:'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=900&auto=format&fit=crop&q=85'},
 ];
 
 const subscriptionPlans = [
@@ -80,31 +79,21 @@ const todayKey = () => {
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 };
 
-const workoutLibrary = {
-  full: {
-    Iniciante: [['Agachamento livre','2 x 10','60–90 s'],['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Elevação pélvica','2 x 12','60 s'],['Prancha apoiada','2 x 20 s','45–60 s']],
-    Intermediário: [['Agachamento goblet','3 x 10','60–90 s'],['Supino com halteres','3 x 10','60–90 s'],['Remada baixa','3 x 10','60–90 s'],['Levantamento terra romeno leve','3 x 10','90 s'],['Prancha','3 x 30 s','45–60 s']],
-    Avançado: [['Agachamento livre','4 x 6–8','90–120 s'],['Supino reto','4 x 6–8','90–120 s'],['Remada curvada','4 x 8','90 s'],['Levantamento terra romeno','3 x 8','90–120 s'],['Prancha com toque no ombro','3 x 40 s','60 s']],
-  },
-  upper: {
-    Iniciante: [['Supino máquina','2 x 10','60–90 s'],['Puxada frontal','2 x 10','60–90 s'],['Desenvolvimento máquina','2 x 10','60 s'],['Rosca com halteres','2 x 12','45–60 s'],['Tríceps na polia','2 x 12','45–60 s']],
-    Intermediário: [['Supino com halteres','3 x 10','60–90 s'],['Remada baixa','3 x 10','60–90 s'],['Desenvolvimento sentado','3 x 10','60 s'],['Rosca direta','3 x 10','45–60 s'],['Tríceps corda','3 x 12','45–60 s']],
-    Avançado: [['Supino reto','4 x 6–8','90–120 s'],['Barra assistida ou puxada','4 x 8','90 s'],['Desenvolvimento com halteres','3 x 8','90 s'],['Rosca direta','3 x 8–10','60 s'],['Tríceps testa','3 x 10','60 s']],
-  },
-  lower: {
-    Iniciante: [['Leg press leve','2 x 12','60–90 s'],['Cadeira extensora','2 x 12','60 s'],['Mesa flexora','2 x 12','60 s'],['Elevação pélvica','2 x 12','60 s'],['Panturrilha sentada','2 x 15','45–60 s']],
-    Intermediário: [['Agachamento goblet','3 x 10','90 s'],['Leg press','3 x 10','90 s'],['Mesa flexora','3 x 12','60 s'],['Elevação pélvica','3 x 10','90 s'],['Panturrilha em pé','3 x 15','45–60 s']],
-    Avançado: [['Agachamento livre','4 x 6–8','120 s'],['Afundo com halteres','3 x 10 por perna','90 s'],['Levantamento terra romeno','3 x 8','90–120 s'],['Elevação pélvica','4 x 8','90 s'],['Panturrilha em pé','4 x 12','60 s']],
-  },
-  conditioning: {
-    Iniciante: [['Bicicleta ergométrica','8 min leve','—'],['Caminhada na esteira','8 min confortável','—'],['Remo leve','3 min','60 s'],['Marcha estacionária','2 x 30 s','45 s']],
-    Intermediário: [['Bicicleta ergométrica','5 x 1 min moderado','1 min leve'],['Esteira inclinada','8 min confortável','—'],['Remo ergométrico','4 x 1 min','1 min leve'],['Step baixo','3 x 45 s','45 s']],
-    Avançado: [['Bicicleta ergométrica','6 x 1 min intenso controlado','1 min leve'],['Remo ergométrico','5 x 1 min','1 min leve'],['Esteira','10 min ritmo sustentado','—'],['Circuito de step','4 x 60 s','60 s']],
-  },
+
+
+
+
+// Datas de peso são gravadas em ISO (AAAA-MM-DD). Registros antigos usavam
+// o formato brasileiro (DD/MM/AAAA) e são convertidos ao carregar.
+const normalizeWeightDate = date => {
+  const br=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(date||'').trim());
+  return br ? br[3]+'-'+br[2]+'-'+br[1] : String(date||'');
 };
-
-
-
+const normalizeWeightEntries = list => Array.isArray(list)
+  ? list.filter(item => item && Number.isFinite(Number(item.value)) && typeof item.date === 'string')
+      .map(item => ({...item, value:Number(item.value), date:normalizeWeightDate(item.date)}))
+  : [];
+const formatIsoDate = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : iso;
 
 const workoutProgramPools = {
   "full": {
@@ -1081,7 +1070,7 @@ export default function App() {
   const [entries,setEntries] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('murcheifit-weight-entries') || '[]');
-      return Array.isArray(saved) ? saved.filter(item => Number.isFinite(item.value) && typeof item.date === 'string') : [];
+      return normalizeWeightEntries(saved);
     } catch { return []; }
   });
   useEffect(() => {
@@ -1269,7 +1258,7 @@ export default function App() {
   const [stepEntries,setStepEntries] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-step-entries')||'[]'); return Array.isArray(saved)?saved.filter(x=>x.date&&Number.isFinite(x.steps)&&x.steps>0):[]; } catch { return []; } });
   const [activityLog,setActivityLog] = useState(() => { try { const saved=JSON.parse(localStorage.getItem('murcheifit-activity-log')||'[]'); return Array.isArray(saved)?saved:[]; } catch { return []; } });
   const [activityType,setActivityType] = useState('Caminhada');
-  const [activityWeight,setActivityWeight] = useState(() => localStorage.getItem('murcheifit-activity-weight') || (entries.length?String(entries[entries.length-1].value):''));
+  const [activityWeight,setActivityWeight] = useState(() => localStorage.getItem('murcheifit-activity-weight') || (entries.length?String(normalizeWeightEntries(entries).sort((a,b)=>a.date.localeCompare(b.date)).pop().value):''));
   const [activityMinutes,setActivityMinutes] = useState('30');
   const [activityDistance,setActivityDistance] = useState('');
   const [activityNote,setActivityNote] = useState('');
@@ -1289,7 +1278,9 @@ export default function App() {
   const removeActivity = id => setActivityLog(old=>old.filter(x=>x.id!==id));
   const completed = habits.filter(h=>h.done).length;
   const progress = Math.round(completed/habits.length*100);
-  const latestWeight = entries.length ? entries[entries.length-1].value : null;
+  // Ordenação estável: mesma data mantém a ordem de registro.
+  const sortedWeights = entries.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const latestWeight = sortedWeights.length ? sortedWeights[sortedWeights.length-1].value : null;
   const todayMeals = foodLog.filter(item=>item.date===todayKey());
   const caloriesToday = todayMeals.reduce((sum,item)=>sum+item.calories,0);
   const todayWater = waterLog.filter(item=>item.date===todayKey()).reduce((sum,item)=>sum+item.ml,0);
@@ -1300,7 +1291,7 @@ export default function App() {
   const addWater = () => { const ml=Number(waterAmount); if(!Number.isInteger(ml)||ml<50||ml>2000){notify('Informe uma quantidade entre 50 e 2.000 ml.');return;} setWaterLog(old=>[{id:Date.now()+Math.random(),ml,date:todayKey()},...old]); notify(ml+' ml de água registrados!'); };
   const removeWater = id => setWaterLog(old=>old.filter(item=>item.id!==id));
   const addManualMeal = e => { e.preventDefault(); const name=manualMealName.trim(); const calories=Number(manualMealCalories); if(!name||!Number.isFinite(calories)||calories<0||calories>5000){notify('Informe o nome e calorias válidas da refeição.');return;} addMeal({id:'custom-'+Date.now(),name,category:manualMealCategory,portion:'Registro manual',ingredients:[],calories}); setManualMealName('');setManualMealCalories(''); };
-  const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(!Number.isInteger(age)||age<13||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
+  const saveNutritionProfile = e => { e.preventDefault(); const age=Number(profileDraft.age),height=Number(String(profileDraft.height||'').replace(',','.')),weightValue=Number(String(profileDraft.weight||'').replace(',','.')); if(Number.isInteger(age)&&age<18){notify('O perfil nutricional é destinado a maiores de 18 anos.');return;} if(!Number.isInteger(age)||age<18||age>100||!Number.isFinite(height)||height<100||height>230||!Number.isFinite(weightValue)||weightValue<25||weightValue>350||!profileDraft.activity||!profileDraft.goal){notify('Confira idade, altura, peso, rotina e objetivo.');return;} const saved={...profileDraft,age,height,weight:weightValue}; setNutritionProfile(saved); setProfileDraft(saved); localStorage.setItem('murcheifit-nutrition-profile',JSON.stringify(saved)); notify('Perfil salvo neste dispositivo!'); };
   const addMeal = meal => { setFoodLog(old=>[...old,{...meal,logId:Date.now()+Math.random(),date:todayKey()}]); notify(meal.name+' adicionado ao diário!'); };
   const addPlannedMeal = e => { e.preventDefault(); const meal=mealSuggestions.find(item=>item.id===planMealId); if(!meal)return; setMealPlan(old=>[...old,{id:Date.now()+Math.random(),day:planDay,mealId:meal.id,name:meal.name,category:meal.category,calories:meal.calories}]); notify('Refeição adicionada ao planejamento semanal!'); };
   const removePlannedMeal = id => setMealPlan(old=>old.filter(item=>item.id!==id));
@@ -1319,12 +1310,16 @@ export default function App() {
     }]);
     notify('Seu novo hábito foi adicionado!');
   };
-  const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:new Date().toLocaleDateString('pt-BR')}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
+  const addWeight = e => { e.preventDefault(); const n=Number(weight.replace(',','.')); if(!n || n<20 || n>350) return; setEntries(old=>[...old,{value:n,date:todayKey(),createdAt:Date.now()}]); setWeight(''); setShowWeight(false); notify('Registro salvo. Cada passo conta!'); };
   const progressDays = Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return {date,label:d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''),calories:activityLog.filter(x=>x.date===date).reduce((s,x)=>s+(Number(x.calories)||0),0),distance:activityLog.filter(x=>x.date===date).reduce((s,x)=>s+(Number(x.distance)||0),0),workouts:workoutHistory.filter(x=>x.date===date).length};});
+  const movementWeek = weekScheduleDays.map(day=>({...day,minutes:activityLog.filter(x=>x.date===day.date).reduce((sum,x)=>sum+(Number(x.minutes)||0),0),workouts:workoutHistory.filter(x=>x.date===day.date).length,isToday:day.date===todayKey()}));
+  const movementMax = Math.max(1,...movementWeek.map(day=>day.minutes));
+  const movementTotalMinutes = movementWeek.reduce((sum,day)=>sum+day.minutes,0);
+  const movementActiveDays = movementWeek.filter(day=>day.minutes>0||day.workouts>0).length;
   const weeklyCalories=progressDays.reduce((s,x)=>s+x.calories,0);
   const weeklyDistance=progressDays.reduce((s,x)=>s+x.distance,0);
   const weeklyWorkouts=progressDays.reduce((s,x)=>s+x.workouts,0);
-  const recentWeights=entries.slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
+  const recentWeights=sortedWeights.slice(-7);
   const weightMin=recentWeights.length?Math.min(...recentWeights.map(x=>x.value)):0;
   const weightMax=recentWeights.length?Math.max(...recentWeights.map(x=>x.value)):0;
   const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
@@ -1366,7 +1361,7 @@ export default function App() {
         if (data?.data && typeof data.data === 'object') {
           const saved=data.data;
           if (Array.isArray(saved.habits)) setHabits(saved.habits.map(item=>({...item,icon:initialHabits.find(h=>h.id===item.id)?.icon || Target})));
-          if (Array.isArray(saved.weightEntries)) setEntries(saved.weightEntries);
+          if (Array.isArray(saved.weightEntries)) setEntries(normalizeWeightEntries(saved.weightEntries));
           if (Array.isArray(saved.workoutHistory)) setWorkoutHistory(saved.workoutHistory);
           if (Array.isArray(saved.workoutSchedule)) setWorkoutSchedule(saved.workoutSchedule);
           if (saved.nutritionProfile && typeof saved.nutritionProfile==='object') {setNutritionProfile(saved.nutritionProfile);setProfileDraft(saved.nutritionProfile);}
@@ -1394,7 +1389,7 @@ export default function App() {
             foodLog: [], mealPlan: [], waterLog: [], stepGoal: 7000, stepEntries: [], activityLog: [],
           } : {
             habits: JSON.parse(localStorage.getItem('murcheifit-habits')||'null') || cloudData.habits,
-            weightEntries: JSON.parse(localStorage.getItem('murcheifit-weight-entries')||'null') || entries,
+            weightEntries: normalizeWeightEntries(JSON.parse(localStorage.getItem('murcheifit-weight-entries')||'null') || entries),
             workoutHistory: JSON.parse(localStorage.getItem('murcheifit-workout-history')||'null') || workoutHistory,
             workoutSchedule: JSON.parse(localStorage.getItem('murcheifit-workout-schedule')||'null') || workoutSchedule,
             nutritionProfile: JSON.parse(localStorage.getItem('murcheifit-nutrition-profile')||'null') || nutritionProfile,
@@ -1467,7 +1462,7 @@ export default function App() {
           <article className="stat-card"><div className="stat-top"><span>Último peso registrado</span><span className="stat-icon lilac"><Scale size={18}/></span></div><div className="stat-value">{latestWeight ? latestWeight.toLocaleString('pt-BR') : '—'} <small>{latestWeight?'kg':'kg'}</small></div><div className="stat-foot"><button className="inline-action" onClick={()=>setShowWeight(true)}>{latestWeight?'Atualizar registro':'Adicionar registro'} <Plus size={13}/></button></div></article>
         </section>
         <section className="lower-grid"><div className="panel habits-panel"><div className="panel-heading"><div><span className="eyebrow">PASSO A PASSO</span><h3>Seus hábitos de hoje</h3></div><button className="round-arrow" onClick={()=>setActiveTab('Hábitos')}><ArrowRight size={17}/></button></div><div className="habit-list">{habits.map(({id,title,detail,icon:Icon,done,tag})=><button className={'habit-row '+(done?'habit-done':'')} key={id} onClick={()=>toggleHabit(id)}><span className="habit-icon"><Icon size={19}/></span><span className="habit-text"><strong>{title}</strong><small>{detail}</small></span><span className="habit-tag">{tag}</span><span className={'check-circle '+(done?'checked':'')}>{done&&<Check size={14}/>}</span></button>)}</div><button className="all-habits" onClick={()=>setActiveTab('Hábitos')}>Ver todos os hábitos <ArrowRight size={15}/></button></div>
-        <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{week.map((day,i)=><div className="day-column" key={day.d}><div className="bar-wrap"><div className={'bar '+(i===5?'bar-highlight':'')} style={{height:day.v+'%'}}>{i===5&&<span>+</span>}</div></div><small>{day.d}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p><strong>Seu ritmo está valendo!</strong><br/>Cada movimento é uma conquista.</p></div></div></section>
+        <div className="panel week-panel"><div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA É TUDO</span><h3>Movimento da semana</h3></div><span className="week-badge"><Activity size={14}/> Esta semana</span></div><div className="week-chart">{movementWeek.map(day=><div className="day-column" key={day.date} title={day.short+': '+day.minutes+' min de atividade'+(day.workouts?' · '+day.workouts+(day.workouts>1?' treinos':' treino'):'')}><div className="bar-wrap"><div className={'bar '+(day.isToday?'bar-highlight':'')} style={{height:(day.minutes?Math.max(8,day.minutes/movementMax*100):0)+'%'}}>{day.workouts>0&&<span>✓</span>}</div></div><small>{day.label}</small></div>)}</div><div className="week-note"><span className="note-icon"><Trophy size={16}/></span><p>{movementActiveDays?<><strong>{movementTotalMinutes} min de atividade em {movementActiveDays} {movementActiveDays>1?'dias':'dia'}.</strong><br/>Barras mostram minutos registrados; ✓ indica treino concluído.</>:<><strong>Nenhuma atividade registrada nesta semana.</strong><br/>Registre caminhadas, treinos e outras atividades para ver seu ritmo aqui.</>}</p></div></div></section>
       </> : activeTab==='Atividades' ? <section className="subpage activity-page">
         <div className="eyebrow"><Footprints size={15}/> MOVIMENTO NO SEU RITMO</div>
         <h1>Cada passo <span>conta.</span></h1>
@@ -1518,7 +1513,7 @@ export default function App() {
           <div className="panel-heading"><div><span className="eyebrow">PERSONALIZE SEU CONTEXTO</span><h3>Meu perfil alimentar</h3></div><span className="week-badge">{profileReady?'Perfil salvo':'Preencha seus dados'}</span></div>
           <p className="profile-intro">Informe seus dados para deixar seu contexto registrado e facilitar uma orientação nutricional mais adequada.</p>
           <form className="nutrition-profile-form" onSubmit={saveNutritionProfile}>
-            <div><label htmlFor="nutrition-age">Idade (anos)</label><input id="nutrition-age" type="number" min="13" max="100" placeholder="Ex.: 30" value={profileDraft.age||''} onChange={e=>setProfileDraft(old=>({...old,age:e.target.value}))} required/></div>
+            <div><label htmlFor="nutrition-age">Idade (anos)</label><input id="nutrition-age" type="number" min="18" max="100" placeholder="Ex.: 30" value={profileDraft.age||''} onChange={e=>setProfileDraft(old=>({...old,age:e.target.value}))} required/></div>
             <div><label htmlFor="nutrition-height">Altura (cm)</label><input id="nutrition-height" type="number" min="100" max="230" placeholder="Ex.: 170" value={profileDraft.height||''} onChange={e=>setProfileDraft(old=>({...old,height:e.target.value}))} required/></div>
             <div><label htmlFor="nutrition-weight">Peso (kg)</label><input id="nutrition-weight" inputMode="decimal" placeholder="Ex.: 72,5" value={profileDraft.weight||''} onChange={e=>setProfileDraft(old=>({...old,weight:e.target.value}))} required/></div>
             <div><label htmlFor="nutrition-activity">Nível de atividade</label><select id="nutrition-activity" value={profileDraft.activity||''} onChange={e=>setProfileDraft(old=>({...old,activity:e.target.value}))} required><option value="">Selecione</option><option value="Baixo">Baixo — rotina mais sentada</option><option value="Leve">Leve — movimento ocasional</option><option value="Moderado">Moderado — exercícios regulares</option><option value="Alto">Alto — treinos frequentes</option></select></div>
@@ -1532,7 +1527,7 @@ export default function App() {
           <div className="panel-heading"><div><span className="eyebrow">IDEIAS PARA SUAS REFEIÇÕES</span><h3>Escolha o que combina com você</h3></div></div>
           <input className="meal-search" type="search" value={mealSearch} onChange={e=>setMealSearch(e.target.value)} placeholder="Pesquisar refeição ou alimento..." aria-label="Pesquisar refeição ou alimento"/>
           <div className="meal-categories">{mealCategories.map(category=><button key={category} className={mealCategory===category?'meal-category active':'meal-category'} onClick={()=>setMealCategory(category)}>{category}</button>)}</div>
-          <div className="meal-grid">{mealSuggestions.filter(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR')))).map(meal=><article className="meal-card" key={meal.id}><button type="button" className="meal-photo-button" onClick={()=>setSelectedMedia({src:meal.image,title:meal.name,caption:meal.category+' · imagem ilustrativa'})} aria-label={'Ampliar imagem de '+meal.name}><img className="meal-photo" src={meal.image} alt={meal.name} loading="lazy"/><span>Ver foto <span aria-hidden="true">↗</span></span></button><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-macros"><span><b>{meal.id==='chicken-rice'?39:meal.id==='fish'?34:meal.id==='lentils'?19:meal.id==='oats'?14:meal.id==='eggs'?19:meal.id==='tapioca'?12:meal.id==='fruit-yogurt'?10:meal.id==='nuts'?6:meal.id==='sandwich'?24:meal.id==='omelet'?21:meal.id==='soup'?29:16}g</b> proteína</span><span><b>{meal.id==='chicken-rice'?58:meal.id==='fish'?48:meal.id==='lentils'?62:meal.id==='oats'?46:meal.id==='eggs'?31:meal.id==='tapioca'?43:meal.id==='fruit-yogurt'?25:meal.id==='nuts'?25:meal.id==='sandwich'?30:meal.id==='omelet'?12:meal.id==='soup'?32:48}g</b> carboidratos</span><span><b>{meal.id==='chicken-rice'?10:meal.id==='fish'?12:meal.id==='lentils'?11:meal.id==='oats'?7:meal.id==='eggs'?17:meal.id==='tapioca'?8:meal.id==='fruit-yogurt'?5:meal.id==='nuts'?11:meal.id==='sandwich'?7:meal.id==='omelet'?18:meal.id==='soup'?8:10}g</b> gorduras</span></div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
+          <div className="meal-grid">{mealSuggestions.filter(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR')))).map(meal=><article className="meal-card" key={meal.id}><button type="button" className="meal-photo-button" onClick={()=>setSelectedMedia({src:meal.image,title:meal.name,caption:meal.category+' · imagem ilustrativa'})} aria-label={'Ampliar imagem de '+meal.name}><img className="meal-photo" src={meal.image} alt={meal.name} loading="lazy"/><span>Ver foto <span aria-hidden="true">↗</span></span></button><div className="meal-card-top"><span className="meal-category-label">{meal.category}</span><strong>{meal.calories} <small>kcal*</small></strong></div><h4>{meal.name}</h4><p>{meal.detail}</p><div className="meal-ingredients"><strong>Quantidade de cada alimento</strong>{meal.ingredients.map(([ingredient,grams])=><div key={ingredient}><span>{ingredient}</span><b>{grams} g</b></div>)}</div><div className="meal-macros"><span><b>{meal.protein}g</b> proteína</span><span><b>{meal.carbs}g</b> carboidratos</span><span><b>{meal.fat}g</b> gorduras</span></div><div className="meal-card-bottom"><span>{meal.portion}</span><button onClick={()=>addMeal(meal)} aria-label={'Adicionar '+meal.name}><Plus size={16}/> Adicionar</button></div></article>)}</div>
           {!mealSuggestions.some(meal=>(mealCategory==='Todas'||meal.category===mealCategory)&&(!mealSearch.trim()||(meal.name+' '+meal.ingredients.map(x=>x[0]).join(' ')).toLocaleLowerCase('pt-BR').includes(mealSearch.toLocaleLowerCase('pt-BR'))))&&<p className="activity-hint">Nenhuma refeição encontrada. Tente outro alimento ou termo.</p>}
           <p className="activity-hint">* Calorias e macronutrientes são estimativas por receita. Pesos de arroz, feijão, carnes, legumes e grãos referem-se ao alimento pronto/cozido, salvo indicação contrária. As quantidades são exemplos gerais para adultos, não uma dieta individualizada; ajuste individual exige avaliação nutricional.</p>
         </div>
@@ -1644,7 +1639,7 @@ export default function App() {
           <div className="panel-heading"><div><span className="eyebrow">CONSISTÊNCIA</span><h3>Histórico de treinos</h3></div><span className="week-badge">{workoutHistory.length} no total</span></div>
           {workoutHistory.length?workoutHistory.slice(0,8).map(item=><div className="workout-history-item" key={item.id}><div className="history-date"><strong>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</strong><small>{new Date(item.date+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short'})}</small></div><div className="history-workout-copy"><strong>{item.name}</strong><small>{item.category} · {item.level}</small></div><Dumbbell size={16}/></div>):<div className="planner-empty"><Trophy size={21}/><span>Quando registrar treinos concluídos, eles aparecerão aqui.</span></div>}
         </div>
-        <div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Todos os registros de peso</h3></div></div>{entries.length?entries.slice().reverse().map((e,i)=><div className="history-row" key={i}><span className="history-dot"/><span>{e.date}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<p className="activity-hint">Nenhum peso registrado até agora.</p>}</div>
+        <div className="panel history-panel"><div className="panel-heading"><div><span className="eyebrow">SEUS REGISTROS</span><h3>Todos os registros de peso</h3></div></div>{sortedWeights.length?sortedWeights.slice().reverse().map((e,i)=><div className="history-row" key={e.date+'-'+(e.createdAt||i)}><span className="history-dot"/><span>{formatIsoDate(e.date)}</span><strong>{e.value.toLocaleString('pt-BR')} kg</strong></div>):<p className="activity-hint">Nenhum peso registrado até agora.</p>}</div>
       </section>}
       <footer className="footer"><span>© 2026 MurcheiFit</span><span>Feito com cuidado, para sua jornada. <Heart size={13} fill="currentColor"/></span><span>Seu ritmo é o ritmo certo.</span></footer>
     </main>
