@@ -101,3 +101,22 @@ describe('planos', () => {
     for (const plan of ['Básico', 'Pro', 'Ultra']) expect(exclusiveWorkoutPrograms.filter((p) => p.plan === plan).length).toBeGreaterThanOrEqual(2);
   });
 });
+
+import { cleanStats, formatStat, timeAgo, kindInfo } from './community.js';
+describe('comunidade', () => {
+  it('limpa estatísticas vazias e arredonda', () => {
+    expect(cleanStats({ habits: '3/4', streak: 0, steps: 8123.456, water: '', foo: 9, weight: undefined })).toEqual({ habits: '3/4', steps: 8123.5 });
+  });
+  it('formata valores com unidade', () => {
+    expect(formatStat('water', 2500)).toBe('2.500 ml');
+    expect(formatStat('streak', 4)).toBe('4 dias');
+  });
+  it('tempo relativo', () => {
+    const now = Date.parse('2026-12-19T12:00:00Z');
+    expect(timeAgo('2026-12-19T11:59:30Z', now)).toBe('agora');
+    expect(timeAgo('2026-12-19T11:40:00Z', now)).toBe('20 min');
+    expect(timeAgo('2026-12-19T09:00:00Z', now)).toBe('3 h');
+    expect(timeAgo('2026-12-17T12:00:00Z', now)).toBe('2 d');
+  });
+  it('tipo desconhecido cai em resultado', () => { expect(kindInfo('x').id).toBe('resultado'); });
+});

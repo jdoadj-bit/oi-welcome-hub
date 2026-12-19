@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured, setRememberSession } from './lib/supabase.js';
 import { loadUserAppData, saveUserAppData } from './lib/userDataSync.js';
 import { todayKey, addDaysKey, normalizeWeightEntries, sortWeightEntries, formatIsoDate } from './lib/dates.js';
@@ -10,7 +10,9 @@ import PlanBadge from './components/PlanBadge.jsx';
 import RestTimer from './components/RestTimer.jsx';
 import Celebration from './components/Celebration.jsx';
 import CountUp from './components/CountUp.jsx';
-import { Gem, Star, Menu, Pencil, Lock, Palette, Activity, Apple, Bike, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
+import { Users, Gem, Star, Menu, Pencil, Lock, Palette, Activity, Apple, Bike, ArrowDownRight, Settings, UserRound, ShieldCheck, FileText, LogIn, Mail, Phone, Crown, Info, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, Dumbbell, Flame, Footprints, Heart, Leaf, Plus, Route, Scale, Settings2, Sparkles, Target, TrendingDown, Trophy, Utensils, Trash2, Waves, X } from 'lucide-react';
+// A Comunidade é carregada só quando a aba é aberta (deixa o app inicial mais leve).
+const Community = lazy(() => import('./components/Community.jsx'));
 
 const initialHabits = [
   { id: 1, title: 'Beber 2L de água', detail: 'Hidratação em primeiro lugar', icon: Waves, done: false, tag: '8 copos' },
@@ -1030,6 +1032,7 @@ export default function App() {
   const [celebration,setCelebration] = useState({n:0,message:''});
   const celebrate = message => setCelebration(old=>({n:old.n+1,message}));
   const [moreMenuOpen,setMoreMenuOpen] = useState(false);
+  const [notifOpen,setNotifOpen] = useState(false);
   const [selectedProgramId,setSelectedProgramId] = useState(null);
   const [openSessionIndex,setOpenSessionIndex] = useState(0);
   const [expandedProgramExercise,setExpandedProgramExercise] = useState(null);
@@ -1306,8 +1309,25 @@ export default function App() {
   const selectedProgram = exclusiveWorkoutPrograms.find(program=>program.id===selectedProgramId) || null;
   const programUnlocked = program => Boolean(authUser) && canAccessProgram(accountProfile.plan, program);
   const completeProgramSession = (program, session) => { setWorkoutHistory(old=>[{id:Date.now(),date:todayKey(),name:program.name+' — '+session.name,category:'Programa '+program.plan,level:program.level,exercises:session.exercises.map(item=>item.name)},...old]); celebrate('Sessão '+session.name+' concluída! 🔥'); };
-  const mobilePrimaryTabs = ['Início','Hábitos','Treinos','Alimentação'];
-  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Planos',icon:Sparkles},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
+  const mobilePrimaryTabs = ['Início','Hábitos','Treinos','Comunidade'];
+  // Lembretes reais do dia (sino do topo), calculados a partir dos registros.
+  const reminders = [
+    habits.length && completed<habits.length ? {id:'habits',text:'Faltam '+(habits.length-completed)+' hábito(s) para fechar o dia',tab:'Hábitos'} : null,
+    todayWater<waterGoal ? {id:'water',text:'Água: '+todayWater.toLocaleString('pt-BR')+' de '+waterGoal.toLocaleString('pt-BR')+' ml',tab:'Alimentação'} : null,
+    todaySteps<stepGoal ? {id:'steps',text:'Passos: '+todaySteps.toLocaleString('pt-BR')+' de '+stepGoal.toLocaleString('pt-BR'),tab:'Atividades'} : null,
+    !workoutHistory.some(x=>x.date===todayKey()) ? {id:'workout',text:'Nenhum treino registrado hoje',tab:'Treinos'} : null,
+  ].filter(Boolean);
+  const todayCommunityStats = {
+    habits: habits.length && completed ? completed+'/'+habits.length : '',
+    streak: habitStreak,
+    steps: todaySteps,
+    workouts: workoutHistory.filter(x=>x.date===todayKey()).length,
+    water: todayWater,
+    kcal: todayActivityCalories,
+    minutes: activityLog.filter(x=>x.date===todayKey()).reduce((sum,x)=>sum+(Number(x.minutes)||0),0),
+    weight: latestWeight || undefined,
+  };
+  const nav = [{label:'Início',icon:Activity},{label:'Hábitos',icon:Target},{label:'Atividades',icon:Footprints},{label:'Treinos',icon:Dumbbell},{label:'Alimentação',icon:Utensils},{label:'Comunidade',icon:Users},{label:'Planos',icon:Sparkles},{label:'Configurações',icon:Settings},{label:'Progresso',icon:TrendingDown}];
   // Marca quando os dados locais mudaram, para decidir no login qual versão
   // (aparelho ou nuvem) é a mais recente. Mudanças vindas da nuvem não marcam.
   const skipLocalStampRef = useRef(true);
@@ -1495,13 +1515,13 @@ export default function App() {
       <a className="brand" href="#"><span className="brand-mark"><Leaf size={22}/></span><span>murchei<span className="brand-light">fit</span><small>LEVEZA NO SEU RITMO</small></span></a>
       <div className="side-label">MENU PRINCIPAL</div>
       <nav>{nav.map(({label,icon:Icon})=><button key={label} className={activeTab===label?'nav-item active':'nav-item'} onClick={()=>setActiveTab(label)}><Icon size={19}/>{label}{activeTab===label&&<span className="nav-dot"/>}</button>)}</nav>
-      <div className="sidebar-bottom"><div className="help-icon"><CircleHelp size={20}/></div><strong>Um dia de cada vez.</strong><p>Pequenas escolhas criam grandes mudanças.</p><button onClick={()=>notify('Estamos preparando novidades para você!')}>Saiba mais <ArrowRight size={14}/></button></div>
-      <button className="profile profile-button" onClick={()=>setActiveTab("Configurações")}><div className="avatar">M</div><div><strong>{accountProfile.name || "Minha jornada"}</strong><PlanBadge plan={accountProfile.plan || "Gratuito"} size="sm"/></div><ChevronDown size={16}/></button>
+      <div className="sidebar-bottom"><div className="help-icon"><CircleHelp size={20}/></div><strong>Um dia de cada vez.</strong><p>Pequenas escolhas criam grandes mudanças.</p><button onClick={()=>setActiveTab('Comunidade')}>Ver a comunidade <ArrowRight size={14}/></button></div>
+      <button className="profile profile-button" onClick={()=>setActiveTab("Configurações")}><div className="avatar">{(accountProfile.name||'M').charAt(0).toUpperCase()}</div><div><strong>{accountProfile.name || "Minha jornada"}</strong><PlanBadge plan={accountProfile.plan || "Gratuito"} size="sm"/></div><ChevronDown size={16}/></button>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumb">Meu espaço <span>/</span> <b>{activeTab}</b></div><div className="top-actions"><span className="today"><CalendarDays size={16}/> {new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long'})}</span><button className="icon-btn" aria-label="Notificações" onClick={()=>notify('Você está em dia com sua jornada!')}><Bell size={19}/><i/></button><button className="avatar small top-avatar" onClick={()=>setActiveTab('Configurações')} aria-label="Abrir configurações da conta">{(accountProfile.name||'M').charAt(0).toUpperCase()}</button></div></header>
+      <header className="topbar"><div className="breadcrumb">Meu espaço <span>/</span> <b>{activeTab}</b></div><div className="top-actions"><span className="today"><CalendarDays size={16}/> {new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long'})}</span><div className="notif-wrap"><button className="icon-btn" aria-label={'Lembretes do dia'+(reminders.length?' ('+reminders.length+')':'')} aria-expanded={notifOpen} onClick={()=>setNotifOpen(o=>!o)}><Bell size={19}/>{reminders.length>0&&<i/>}</button>{notifOpen&&<div className="notif-panel" role="dialog" aria-label="Lembretes do dia"><strong>Lembretes de hoje</strong>{reminders.length?reminders.map(r=><button key={r.id} onClick={()=>{setActiveTab(r.tab);setNotifOpen(false);}}>{r.text}<ArrowRight size={13}/></button>):<p>🎉 Tudo em dia! Que tal postar seu resultado na comunidade?</p>}<button className="notif-community" onClick={()=>{setActiveTab('Comunidade');setNotifOpen(false);}}><Users size={14}/> Ver a comunidade</button></div>}</div><button className="avatar small top-avatar" onClick={()=>setActiveTab('Configurações')} aria-label="Abrir configurações da conta">{(accountProfile.name||'M').charAt(0).toUpperCase()}</button></div></header>
       <div className="tab-view" key={activeTab}>
-      {activeTab==='Configurações' ? <section className="subpage settings-page">
+      {activeTab==='Comunidade' ? <section className="subpage community-page"><Suspense fallback={<div className="card cm-skeleton" aria-busy="true"><span/><span/><span/></div>}><Community authUser={authUser} configured={isSupabaseConfigured} plan={accountProfile.plan} accountName={accountProfile.name} todayStats={todayCommunityStats} notify={notify} onLogin={()=>{setAuthScreen('login');setAuthMode('login');}}/></Suspense></section> : activeTab==='Configurações' ? <section className="subpage settings-page">
         <div className="eyebrow"><Settings size={15}/> CENTRAL DO APLICATIVO</div><h1>Configurações <span>do MurcheiFit.</span></h1>
         <p className="sub-intro">Gerencie sua conta, personalize o aplicativo e consulte informações importantes.</p>
         <div className="settings-grid">

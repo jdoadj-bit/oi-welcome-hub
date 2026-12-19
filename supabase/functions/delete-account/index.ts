@@ -1,7 +1,8 @@
 // MurcheiFit — Edge Function "delete-account".
 //
 // Exclui definitivamente a conta do usuário autenticado que fez a chamada.
-// Os dados em profiles, user_app_data e subscriptions são removidos em cascata
+// Os dados em profiles, user_app_data, subscriptions e na comunidade são
+// removidos em cascata; as fotos da comunidade são apagadas do Storage
 // (on delete cascade em auth.users).
 //
 // Segurança:
@@ -47,7 +48,16 @@ Deno.serve(async (req) => {
   const { data: userData, error: userError } = await admin.auth.getUser(token);
   if (userError || !userData?.user) return json({ error: 'Sessão inválida ou expirada.' }, 401);
 
-  const { error: deleteError } = await admin.auth.admin.deleteUser(userData.user.id);
+  // Remove as fotos publicadas na comunidade (pasta community/<user_id>/).
+  const userId = userData.user.id;
+  for (let page = 0; page < 50; page++) {
+    const { data: files, error: listError } = await admin.storage.from('community').list(userId, { limit: 100 });
+    if (listError || !files?.length) break;
+    const { error: removeError } = await admin.storage.from('community').remove(files.map((f) => `${userId}/${f.name}`));
+    if (removeError) { console.error('delete-account storage', userId, removeError.message); break; }
+  }
+
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
   if (deleteError) {
     console.error('delete-account', userData.user.id, deleteError.message);
     return json({ error: 'Não foi possível excluir a conta agora.' }, 500);
