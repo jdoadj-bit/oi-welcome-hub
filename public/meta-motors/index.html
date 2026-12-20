@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <meta name="description" content="META MOTORS — carros de luxo, seminovos premium, financiamento facilitado e test drive agendado. Encontre o carro dos seus sonhos." />
+  <title>META MOTORS — Carros de Luxo para um Futuro Melhor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0d'/%3E%3Ctext x='32' y='42' font-family='Arial Black,Arial' font-weight='900' font-size='28' text-anchor='middle' fill='%23e11d2a'%3EM%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ============ HEADER ============ -->
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a href="#inicio" class="logo" aria-label="META MOTORS — início">
+        <svg class="logo__swoosh" viewBox="0 0 120 22" aria-hidden="true"><path d="M4 18 C 22 4, 52 2, 74 6 C 88 8, 100 12, 116 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span class="logo__text">META<b>MOTORS</b></span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Navegação principal">
+        <a href="#inicio" class="nav__link is-active">Início</a>
+        <a href="#sobre" class="nav__link">Sobre</a>
+        <a href="#estoque" class="nav__link">Estoque</a>
+        <a href="#servicos" class="nav__link">Serviços</a>
+        <a href="#depoimentos" class="nav__link">Depoimentos</a>
+        <a href="#contato" class="nav__link">Contato</a>
+        <button class="btn btn--red nav__cta-mobile" data-open-testdrive>Agendar Test Drive <i data-icon="arrow"></i></button>
+      </nav>
+      <div class="header__actions">
+        <button class="icon-btn" id="favToggle" aria-label="Ver favoritos"><i data-icon="heart"></i><span class="badge" id="favCount">0</span></button>
+        <button class="btn btn--red header__cta" data-open-testdrive>Agendar Test Drive <i data-icon="arrow"></i></button>
+        <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="inicio">
+      <div class="hero__slides" id="heroSlides"></div>
+      <div class="hero__shade"></div>
+      <div class="container hero__content">
+        <span class="pill"><span class="pill__dot"></span><span id="heroTag">Dirija o seu sonho</span></span>
+        <h1 class="hero__title" id="heroTitle">Carros de Luxo<br/>para um <span>Futuro Melhor</span></h1>
+        <p class="hero__text" id="heroText">Explore nossa coleção premium de veículos e viva uma experiência incomparável em desempenho, conforto e estilo.</p>
+        <div class="hero__ctas">
+          <a href="#estoque" class="btn btn--red btn--lg">Ver Estoque <i data-icon="arrow"></i></a>
+          <button class="play" id="openVideo"><span class="play__icon"><i data-icon="play"></i></span>Assistir Vídeo</button>
+        </div>
+        <div class="hero__dots" id="heroDots" role="tablist" aria-label="Slides"></div>
+      </div>
+    </section>
+
+    <!-- ============ SEARCH BAR ============ -->
+    <div class="container search-wrap">
+      <form class="search" id="searchForm" aria-label="Buscar carros">
+        <label class="search__field">
+          <i data-icon="car"></i>
+          <span class="search__label">Marca</span>
+          <select id="fBrand"><option value="">Todas as marcas</option></select>
+        </label>
+        <span class="search__sep"></span>
+        <label class="search__field">
+          <i data-icon="carFront"></i>
+          <span class="search__label">Tipo</span>
+          <select id="fType"><option value="">Todos os tipos</option></select>
+        </label>
+        <span class="search__sep"></span>
+        <label class="search__field">
+          <i data-icon="tag"></i>
+          <span class="search__label">Faixa de preço</span>
+          <select id="fPrice">
+            <option value="">Qualquer preço</option>
+            <option value="0-300000">Até R$ 300 mil</option>
+            <option value="300000-800000">R$ 300 mil – 800 mil</option>
+            <option value="800000-1500000">R$ 800 mil – 1,5 milhão</option>
+            <option value="1500000-99999999">Acima de R$ 1,5 milhão</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn--red search__btn"><i data-icon="search"></i> Buscar Carros</button>
+      </form>
+    </div>
+
+    <!-- ============ INVENTORY ============ -->
+    <section class="section section--light" id="estoque">
+      <div class="container">
+        <div class="section__head">
+          <div>
+            <span class="eyebrow">Nosso estoque</span>
+            <h2 class="title">Carros em <span>Destaque</span></h2>
+          </div>
+          <button class="link-arrow" id="viewAll">Ver todos os carros <i data-icon="arrow"></i></button>
+        </div>
+
+        <div class="toolbar">
+          <div class="chips" id="typeChips" role="tablist" aria-label="Filtrar por categoria"></div>
+          <div class="toolbar__right">
+            <label class="mini-search"><i data-icon="search"></i><input id="qText" type="search" placeholder="Buscar modelo..." /></label>
+            <select id="sortBy" class="select" aria-label="Ordenar">
+              <option value="featured">Destaques</option>
+              <option value="price-asc">Menor preço</option>
+              <option value="price-desc">Maior preço</option>
+              <option value="year-desc">Mais novos</option>
+              <option value="km-asc">Menor km</option>
+            </select>
+          </div>
+        </div>
+        <div class="results-bar">
+          <p id="resultsInfo"></p>
+          <button class="link-sm" id="clearFilters" hidden>Limpar filtros <i data-icon="x"></i></button>
+        </div>
+
+        <div class="grid-cars" id="carGrid"></div>
+        <div class="empty" id="emptyState" hidden>
+          <i data-icon="search"></i>
+          <h3>Nenhum veículo encontrado</h3>
+          <p>Ajuste os filtros ou fale com um consultor — encontramos o carro ideal para você.</p>
+          <button class="btn btn--red" id="emptyReset">Ver todo o estoque</button>
+        </div>
+        <div class="center"><button class="btn btn--outline-dark" id="loadMore">Carregar mais veículos</button></div>
+      </div>
+    </section>
+
+    <!-- ============ WHY US ============ -->
+    <section class="section section--light why" id="servicos">
+      <div class="why__car" aria-hidden="true"><img data-img="rear" alt="" /></div>
+      <div class="container why__inner">
+        <div class="why__text">
+          <span class="eyebrow">Por que nos escolher</span>
+          <h2 class="title">Sua Concessionária<br/>de Confiança</h2>
+          <p>Estamos comprometidos em oferecer os melhores carros com total transparência, suporte especializado e uma experiência de compra tranquila do início ao fim.</p>
+          <a href="#sobre" class="btn btn--red">Saiba mais <i data-icon="arrow"></i></a>
+        </div>
+        <div class="why__tiles">
+          <div class="tile"><i data-icon="shield"></i><span>Veículos<br/>Verificados</span></div>
+          <div class="tile"><i data-icon="headset"></i><span>Suporte<br/>Especializado</span></div>
+          <div class="tile"><i data-icon="handshake"></i><span>Financiamento<br/>Facilitado</span></div>
+          <div class="tile"><i data-icon="carFront"></i><span>Test Drive<br/>Disponível</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SERVICES ============ -->
+    <section class="section section--dark services">
+      <div class="container">
+        <div class="section__head section__head--center">
+          <div>
+            <span class="eyebrow eyebrow--center">Nossos serviços</span>
+            <h2 class="title title--light">Tudo o que você precisa <span>em um só lugar</span></h2>
+          </div>
+        </div>
+        <div class="service-cards">
+          <article class="s-card">
+            <div class="s-card__icon"><i data-icon="calc"></i></div>
+            <h3>Financiamento</h3>
+            <p>Simule parcelas na hora e aprove com as melhores taxas dos principais bancos parceiros.</p>
+            <a href="#simulador" class="link-arrow link-arrow--light">Simular agora <i data-icon="arrow"></i></a>
+          </article>
+          <article class="s-card">
+            <div class="s-card__icon"><i data-icon="refresh"></i></div>
+            <h3>Troca com troco</h3>
+            <p>Avaliamos o seu usado pelo melhor preço de mercado e usamos como entrada.</p>
+            <a href="#avaliacao" class="link-arrow link-arrow--light">Avaliar meu carro <i data-icon="arrow"></i></a>
+          </article>
+          <article class="s-card">
+            <div class="s-card__icon"><i data-icon="shield"></i></div>
+            <h3>Garantia estendida</h3>
+            <p>Até 24 meses de garantia mecânica, laudo cautelar aprovado e procedência comprovada.</p>
+            <a href="#faq" class="link-arrow link-arrow--light">Ver detalhes <i data-icon="arrow"></i></a>
+          </article>
+          <article class="s-card">
+            <div class="s-card__icon"><i data-icon="wrench"></i></div>
+            <h3>Revisão e estética</h3>
+            <p>Oficina própria, revisão completa e polimento técnico antes da entrega do seu veículo.</p>
+            <a href="#contato" class="link-arrow link-arrow--light">Agendar serviço <i data-icon="arrow"></i></a>
+          </article>
+        </div>
+
+        <div class="tools">
+          <!-- Simulador -->
+          <div class="panel" id="simulador">
+            <div class="panel__head">
+              <span class="eyebrow">Simulador</span>
+              <h3>Simule seu financiamento</h3>
+            </div>
+            <div class="sim">
+              <label class="field">
+                <span>Veículo</span>
+                <select id="simCar" class="select select--dark"></select>
+              </label>
+              <label class="field">
+                <span>Valor do veículo</span>
+                <input id="simPrice" class="input input--dark" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span>Entrada: <b id="simDownLabel">30%</b> · <b id="simDownValue"></b></span>
+                <input id="simDown" type="range" min="10" max="80" step="5" value="30" />
+              </label>
+              <div class="field">
+                <span>Prazo</span>
+                <div class="seg" id="simTerm">
+                  <button type="button" data-m="24">24x</button>
+                  <button type="button" data-m="36">36x</button>
+                  <button type="button" data-m="48" class="is-on">48x</button>
+                  <button type="button" data-m="60">60x</button>
+                </div>
+              </div>
+              <label class="field">
+                <span>Taxa estimada: <b id="simRateLabel">1,49% a.m.</b></span>
+                <input id="simRate" type="range" min="0.89" max="2.49" step="0.05" value="1.49" />
+              </label>
+              <div class="sim__result">
+                <div>
+                  <small>Parcela estimada</small>
+                  <strong id="simInstallment">R$ 0</strong>
+                  <small id="simTotal"></small>
+                </div>
+                <button class="btn btn--red" id="simRequest">Solicitar aprovação <i data-icon="arrow"></i></button>
+              </div>
+              <p class="fine">Simulação ilustrativa (Tabela Price). Valores finais sujeitos à análise de crédito e às condições do banco.</p>
+            </div>
+          </div>
+
+          <!-- Avaliação -->
+          <div class="panel" id="avaliacao">
+            <div class="panel__head">
+              <span class="eyebrow">Venda ou troca</span>
+              <h3>Avalie o seu usado</h3>
+            </div>
+            <form class="form" id="tradeForm" novalidate>
+              <div class="form__row">
+                <label class="field"><span>Marca e modelo *</span><input class="input input--dark" name="modelo" required placeholder="Ex.: Audi A4 Ambiente" /></label>
+                <label class="field"><span>Ano *</span><input class="input input--dark" name="ano" required inputmode="numeric" maxlength="4" placeholder="2021" /></label>
+              </div>
+              <div class="form__row">
+                <label class="field"><span>Quilometragem *</span><input class="input input--dark" name="km" required inputmode="numeric" placeholder="45.000" /></label>
+                <label class="field"><span>Seu nome *</span><input class="input input--dark" name="nome" required placeholder="Nome completo" /></label>
+              </div>
+              <label class="field"><span>WhatsApp *</span><input class="input input--dark" name="telefone" required data-mask="phone" placeholder="(11) 90000-0000" /></label>
+              <button class="btn btn--red btn--block" type="submit">Receber avaliação <i data-icon="arrow"></i></button>
+              <p class="fine">Retornamos com uma proposta em até 2 horas úteis.</p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="about" id="sobre">
+      <div class="about__media"><img data-img="about" alt="Mercedes-AMG preto estacionado à beira-mar" loading="lazy" /></div>
+      <div class="about__body">
+        <div class="about__text">
+          <span class="eyebrow">Sobre a META MOTORS</span>
+          <h2 class="title title--light">Mais que uma <span>Concessionária</span></h2>
+          <p>Na META MOTORS reunimos uma seleção premium de veículos com procedência, qualidade e atendimento excepcional. Seja para comprar, vender ou trocar, estamos aqui para levar você mais longe.</p>
+          <a href="#contato" class="btn btn--red btn--sm">Conheça nossa história <i data-icon="arrow"></i></a>
+        </div>
+        <ul class="stats">
+          <li><i data-icon="car"></i><div><strong data-count="10000" data-suffix="+" data-format="k">0</strong><span>Clientes satisfeitos</span></div></li>
+          <li><i data-icon="star"></i><div><strong data-count="4.9" data-suffix="/5" data-decimals="1">0</strong><span>Avaliação dos clientes</span></div></li>
+          <li><i data-icon="trophy"></i><div><strong data-count="15" data-suffix="+">0</strong><span>Anos de experiência</span></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ TESTIMONIALS ============ -->
+    <section class="section section--light" id="depoimentos">
+      <div class="container testi">
+        <div class="testi__head">
+          <span class="eyebrow">Depoimentos</span>
+          <h2 class="title">O que nossos <span>Clientes</span> dizem</h2>
+          <p class="muted">Histórias reais. Satisfação real.</p>
+          <div class="testi__nav">
+            <button class="round-btn" id="tPrev" aria-label="Anterior"><i data-icon="chevLeft"></i></button>
+            <button class="round-btn round-btn--red" id="tNext" aria-label="Próximo"><i data-icon="chevRight"></i></button>
+          </div>
+        </div>
+        <div class="testi__viewport">
+          <div class="testi__track" id="testiTrack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ FAQ ============ -->
+    <section class="section section--white" id="faq">
+      <div class="container faq">
+        <div>
+          <span class="eyebrow">Dúvidas frequentes</span>
+          <h2 class="title">Perguntas <span>Frequentes</span></h2>
+          <p class="muted">Não encontrou o que procurava? Nossa equipe responde em minutos pelo WhatsApp.</p>
+          <a class="btn btn--dark" data-whats href="#">Falar no WhatsApp <i data-icon="whats"></i></a>
+        </div>
+        <div class="accordion" id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT CTA ============ -->
+    <section class="container cta" id="contato">
+      <div class="cta__bg"><img data-img="cta" alt="" loading="lazy" /></div>
+      <div class="cta__inner">
+        <div>
+          <span class="eyebrow">Fale conosco</span>
+          <h2>Pronto para encontrar o carro dos seus sonhos?</h2>
+          <p>Entre em contato para dúvidas, test drives ou um atendimento personalizado.</p>
+        </div>
+        <div class="cta__info">
+          <a href="#" data-tel><i data-icon="phone"></i><span data-store="phone"></span></a>
+          <a href="#" data-mail><i data-icon="mail"></i><span data-store="email"></span></a>
+          <span><i data-icon="pin"></i><span data-store="city"></span></span>
+          <button class="btn btn--red" id="openContact">Fale Conosco <i data-icon="arrow"></i></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--light contact">
+      <div class="container contact__grid">
+        <div class="contact__info">
+          <span class="eyebrow">Visite nosso showroom</span>
+          <h2 class="title">Estamos <span>esperando você</span></h2>
+          <ul class="info-list">
+            <li><i data-icon="pin"></i><div><b>Endereço</b><span data-store="address"></span></div></li>
+            <li><i data-icon="clock"></i><div><b>Horário</b><span>Seg a Sex: 9h às 19h · Sáb: 9h às 15h</span></div></li>
+            <li><i data-icon="phone"></i><div><b>Telefone</b><span data-store="phone"></span></div></li>
+            <li><i data-icon="mail"></i><div><b>E-mail</b><span data-store="email"></span></div></li>
+          </ul>
+        </div>
+        <form class="form form--card" id="contactForm" novalidate>
+          <h3>Envie uma mensagem</h3>
+          <div class="form__row">
+            <label class="field"><span>Nome *</span><input class="input" name="nome" required placeholder="Seu nome" /></label>
+            <label class="field"><span>WhatsApp *</span><input class="input" name="telefone" required data-mask="phone" placeholder="(11) 90000-0000" /></label>
+          </div>
+          <label class="field"><span>E-mail</span><input class="input" name="email" type="email" placeholder="voce@email.com" /></label>
+          <label class="field"><span>Assunto</span>
+            <select class="input" name="assunto">
+              <option>Quero comprar um carro</option>
+              <option>Quero vender / trocar meu carro</option>
+              <option>Financiamento</option>
+              <option>Pós-venda e serviços</option>
+              <option>Outro assunto</option>
+            </select>
+          </label>
+          <label class="field"><span>Mensagem *</span><textarea class="input" name="mensagem" rows="4" required placeholder="Como podemos ajudar?"></textarea></label>
+          <label class="check"><input type="checkbox" name="lgpd" required /> <span>Concordo com o uso dos meus dados para contato, conforme a LGPD.</span></label>
+          <button class="btn btn--red btn--block" type="submit">Enviar mensagem <i data-icon="send"></i></button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="container footer__top">
+      <div class="footer__brand">
+        <a href="#inicio" class="logo">
+          <svg class="logo__swoosh" viewBox="0 0 120 22" aria-hidden="true"><path d="M4 18 C 22 4, 52 2, 74 6 C 88 8, 100 12, 116 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <span class="logo__text">META<b>MOTORS</b></span>
+        </a>
+        <p>Veículos premium com procedência, garantia e o atendimento que você merece.</p>
+        <div class="social">
+          <a href="#" aria-label="Facebook"><i data-icon="facebook"></i></a>
+          <a href="#" aria-label="Instagram"><i data-icon="instagram"></i></a>
+          <a href="#" aria-label="YouTube"><i data-icon="youtube"></i></a>
+          <a href="#" aria-label="LinkedIn"><i data-icon="linkedin"></i></a>
+        </div>
+      </div>
+      <div class="footer__col">
+        <h4>Navegação</h4>
+        <a href="#inicio">Início</a><a href="#sobre">Sobre</a><a href="#estoque">Estoque</a><a href="#servicos">Serviços</a><a href="#depoimentos">Depoimentos</a><a href="#contato">Contato</a>
+      </div>
+      <div class="footer__col">
+        <h4>Serviços</h4>
+        <a href="#simulador">Financiamento</a><a href="#avaliacao">Avaliação de usados</a><a href="#faq">Garantia</a><a href="#" data-open-testdrive>Test drive</a>
+      </div>
+      <div class="footer__col footer__news">
+        <h4>Novidades no seu e-mail</h4>
+        <p>Receba lançamentos e ofertas exclusivas em primeira mão.</p>
+        <form id="newsForm" class="news" novalidate>
+          <input type="email" required placeholder="Seu e-mail" aria-label="Seu e-mail" />
+          <button class="btn btn--red" aria-label="Inscrever"><i data-icon="send"></i></button>
+        </form>
+      </div>
+    </div>
+    <div class="container footer__bottom">
+      <span>© <span id="year"></span> META MOTORS. Todos os direitos reservados.</span>
+      <span><a href="#" id="privacyLink">Política de privacidade</a> · <a href="#" id="termsLink">Termos de uso</a></span>
+    </div>
+  </footer>
+
+  <!-- ============ FLOATING ============ -->
+  <a class="whats-float" data-whats href="#" aria-label="Falar no WhatsApp"><i data-icon="whats"></i></a>
+  <button class="to-top" id="toTop" aria-label="Voltar ao topo"><i data-icon="chevUp"></i></button>
+
+  <div class="compare-bar" id="compareBar" hidden>
+    <div class="container compare-bar__inner">
+      <div class="compare-bar__items" id="compareItems"></div>
+      <div class="compare-bar__actions">
+        <button class="link-sm link-sm--light" id="compareClear">Limpar</button>
+        <button class="btn btn--red btn--sm" id="compareOpen">Comparar <i data-icon="arrow"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODALS ============ -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal__close" data-close aria-label="Fechar"><i data-icon="x"></i></button>
+      <div class="modal__content" id="modalContent"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

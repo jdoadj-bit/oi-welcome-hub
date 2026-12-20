@@ -42,3 +42,13 @@ O aplicativo usa Supabase Auth para login com e-mail/telefone e senha, confirma�
 **Segurança:** use somente a chave pública anon/publishable no frontend. Nunca inclua a chave `service_role` no aplicativo, no repositório ou em variáveis expostas ao Vite. Revise os modelos de e-mail, limites de envio, proteção contra abuso e política de privacidade antes de abrir o cadastro ao público.
 
 Sem essas variáveis, o aplicativo permanece no modo visitante e informa que a autenticação ainda precisa ser configurada; nenhuma senha é armazenada localmente.
+
+## META MOTORS — site da concessionária
+
+Site estático e independente em `public/meta-motors/` (HTML, CSS e JavaScript puros, sem dependências).
+É publicado junto com o app em `/oi-welcome-hub/meta-motors/`.
+
+- Para ver localmente: `npm run dev` e abra `http://localhost:5173/oi-welcome-hub/meta-motors/`.
+- Dados da loja (WhatsApp, telefone, e-mail, endereço) ficam no objeto `STORE`, no início de `app.js`.
+- Estoque, depoimentos e perguntas frequentes ficam em `CARS`, `TESTIMONIALS` e `FAQ`, no mesmo arquivo.
+- Os formulários validam os dados, geram um protocolo, guardam o contato no navegador e abrem o WhatsApp da loja com a mensagem pronta.
